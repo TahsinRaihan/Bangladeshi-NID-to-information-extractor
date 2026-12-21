@@ -6,6 +6,7 @@ Order:
   20 geometry.compute_homography / warp_card -> flat 1600 x 1009 card
   19 quality.check_flat_card
   21 field_detector.detect / cut_crop
+  24 enhance.enhance (only if enabled in pipeline.yaml)
   22 ocr (en / bn / address lines), barcode from the original photo
   23 postprocess (clean, validate, cross-check)
   25 confidence (scores, needs_review)
