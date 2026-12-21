@@ -4,7 +4,7 @@ import pytesseract
 
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-IMAGES = ["nid_sample.jpg", "NID_(Back).jpg"]
+IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
 
 for img_path in IMAGES:
     img = cv2.imread(img_path)

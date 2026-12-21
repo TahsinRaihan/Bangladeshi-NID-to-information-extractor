@@ -12,8 +12,8 @@ from rapidocr import RapidOCR
 
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-IMAGES = ["nid_sample.jpg", "NID_(Back).jpg"]
-OUTPUT_FILE = "ocr_benchmark_report.txt"
+IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
+OUTPUT_FILE = "../../data/samples/ocr_benchmark_report.txt"  # contains personal data, gitignored
 lines_out = []
 
 def log(line=""):

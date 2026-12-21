@@ -5,7 +5,7 @@ os.environ["PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT"] = "0"
 import time
 from paddleocr import PaddleOCR
 
-IMAGES = ["nid_sample.jpg", "NID_(Back).jpg"]
+IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
 
 ocr = PaddleOCR(
     lang="en",

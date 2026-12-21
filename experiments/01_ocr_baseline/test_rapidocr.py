@@ -1,7 +1,7 @@
 ﻿import time
 from rapidocr import RapidOCR
 
-IMAGES = ["nid_sample.jpg", "NID_(Back).jpg"]
+IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
 engine = RapidOCR()
 
 for img_path in IMAGES:

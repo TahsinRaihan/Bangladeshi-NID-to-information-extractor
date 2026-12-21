@@ -1,7 +1,7 @@
 ﻿import time
 import easyocr
 
-IMAGES = ["nid_sample.jpg", "NID_(Back).jpg"]
+IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
 reader = easyocr.Reader(["bn", "en"], gpu=False)
 
 for img_path in IMAGES:
