@@ -1,0 +1,18 @@
+# Always LF line endings for text files.
+# Label files and ben_dict.txt with "\r" are a known cause of 0.00 OCR accuracy.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Binary files
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.onnx binary
+*.pt binary
+*.pth binary
+*.pdparams binary
+*.pdiparams binary
+*.ttf binary
+*.otf binary

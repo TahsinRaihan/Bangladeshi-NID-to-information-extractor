@@ -1,13 +1,69 @@
-﻿# Virtual environments
+﻿# ------------------------------------------------------------
+# Real NID data must NEVER be committed. See data/README.md.
+# ------------------------------------------------------------
+
+# Data and models: only the folder skeleton (.gitkeep) and README files are tracked
+data/**
+!data/**/
+!data/**/.gitkeep
+!data/README.md
+models/**
+!models/**/
+!models/**/.gitkeep
+!models/MODELS.md
+
+# Training outputs, downloaded third-party source
+runs/
+output/
+third_party/
+
+# Images, weights and exports, anywhere in the repo
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.tif
+*.tiff
+*.webp
+*.heic
+*.pt
+*.pth
+*.onnx
+*.pdparams
+*.pdiparams
+*.pdmodel
+*.pdopt
+*.ttf
+*.otf
+
+# Card templates are made from real cards: only layout JSON and README are tracked
+data_gen/templates/*
+!data_gen/templates/*.json
+!data_gen/templates/README.md
+
+# Generated files (rebuilt by script, never hand-edited)
+data_gen/ben_dict.txt
+configs/bn_rec.yml
+
+# Virtual environments
 paddle_env/
 venv/
 .venv/
 env/
+env-*/
 
-# Python cache
+# Secrets
+.env
+*.key
+
+# Python cache / build
 __pycache__/
 *.py[cod]
 *.class
+.pytest_cache/
+*.egg-info/
+build/
+dist/
 
 # IDE / OS files
 .vscode/
