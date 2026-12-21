@@ -1,4 +1,4 @@
-﻿import time
+import time
 from rapidocr import RapidOCR
 
 IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
