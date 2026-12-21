@@ -1,0 +1,40 @@
+"""Train the YOLOv8 field model on flat 1600 x 1009 cards (Execution Plan Step 15).
+
+Run in env-yolo. Data: synthetic flat cards + real train cards (repeated x5), val on REAL val.
+Checks on real val: mAP@0.5 >= 0.98 per text field, recall >= 99.5% for nid_no and dob,
+boxes do not cut off text.
+"""
+
+from __future__ import annotations
+
+import argparse
+
+TRAIN_ARGS = dict(
+    imgsz=1024,        # text boxes are small
+    epochs=120,
+    batch=16,
+    patience=30,
+    fliplr=0.0,
+    flipud=0.0,
+    mosaic=0.0,        # card layout is useful information
+    degrees=3,         # tolerate small flattening errors
+    translate=0.05,
+    scale=0.15,
+    hsv_v=0.5,
+)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", default="models/pretrained/yolov8s.pt")
+    parser.add_argument("--data", default="configs/fields.yaml")
+    parser.add_argument("--name", default="fields_v1")
+    args = parser.parse_args()
+
+    from ultralytics import YOLO
+
+    YOLO(args.model).train(data=args.data, project="runs/fields", name=args.name, **TRAIN_ARGS)
+
+
+if __name__ == "__main__":
+    main()
