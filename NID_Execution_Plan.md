@@ -157,7 +157,7 @@ Download these once, record the exact name and version in `models/MODELS.md`, an
 | Fields | `yolov8s.pt` | Ultralytics |
 | English text | The recognizer `PaddleOCR(lang="en")` loads (PP-OCRv5 English mobile recognizer in PaddleOCR 3.x) | Check the exact name in the PaddleOCR log |
 | Text lines inside the address box | PaddleOCR PP-OCRv5 mobile **text detection** model | Language-independent, used as is |
-| Bangla text (starting weights) | PP-OCRv5 mobile **recognition** model | We keep the backbone and replace the output layer with our Bangla character list. If PaddleOCR by then ships an official Bengali recognizer, start from that instead |
+| Bangla text (starting weights) | `devanagari_PP-OCRv5_mobile_rec` **training weights** (`.pdparams`); fallback `PP-OCRv5_mobile_rec` | We keep the backbone and replace the output layer with our Bangla character list. If PaddleOCR by then ships an official Bengali recognizer, start from that instead. See [Bangla_OCR_Training_Plan.md](Bangla_OCR_Training_Plan.md) Step 2 |
 
 **Done when:** all files are in `models/` and `MODELS.md` lists names, versions, and download sources.
 
@@ -398,36 +398,20 @@ For each card type and side (`smart_front`, `smart_back`, and each old-card prin
 
 **Done when:** a random sample of 50 images looks believable next to real photos, and boxes/corners are drawn correctly on them (visual check script).
 
-### Step 13. Generate synthetic text-line images (for the Bangla recognizer)
+### Step 13. Generate Bangla text-line data (for the Bangla recognizer)
 
-`data_gen/generate_ocr_strips.py` makes single-line images, the same kind of crop the field model will give the recognizer.
+**Full details: [Bangla_OCR_Training_Plan.md](Bangla_OCR_Training_Plan.md), Steps 4–10.**
 
-For each line:
-1. Pick text by type:
+In short:
+- Generate **text-line images directly**, not full cards: 50,000 pilot, then **400,000** full, plus 5,000 synthetic val.
+- Text mix: names 30%, address lines 30%, short fields 10%, coverage text 15%, hard cases 15%.
+- 70% of lines in the 2–3 fonts closest to real card print, 30% in other fonts.
+- Damage that matches phone photos: low resolution, blur, glare/lamination haze, JPEG, uneven light. About 20% stay clean.
+- Add **50,000 crops cut by the YOLO field model** from synthetic cards (needs Step 15 done first).
+- Labels in PaddleOCR format (`path<TAB>text`, UTF-8 no BOM, LF). Max **70** characters per label.
+- `check_labels.py` and `check_coverage.py` must pass before any training.
 
-   | Text type | Share |
-   |---|---|
-   | Names (with prefixes) | 35% |
-   | Address lines (cut the way real cards break lines) | 35% |
-   | Short fields: birth place, Bangla dates (issue date) | 15% |
-   | General text for conjunct coverage | 15% |
-
-2. Draw it on a background cut from the card templates (real texture), with the Step 10 fonts.
-3. Crop around the text with small random padding (2–10 px) and small random mistakes (cut 1–3 px into the text sometimes, slight rotation ±3°). The field model's boxes will not be perfect, so the recognizer must handle this.
-4. Apply `degrade.py` effects (lighter than for full cards).
-5. Save the image and its label. The label is normalized (Step 8a) and then converted with `to_visual_order` (Step 8b) if the pilot in Step 16 chooses that.
-
-Label file format (PaddleOCR): one line per image, `relative/path.png<TAB>label text`.
-
-**Counts:**
-
-| Set | Lines |
-|---|---|
-| Pilot set (Step 16a) | 50,000 |
-| Full training set | 500,000 (minimum 300,000) |
-| Synthetic val | 10,000 |
-
-**Done when:** the coverage check from Step 9 passes on the generated set, and 100 random lines look right to a Bangla reader.
+**Done when:** both checkers pass, and 100 random lines look right to a Bangla reader.
 
 ---
 
@@ -492,44 +476,21 @@ yolo detect train model=yolov8s.pt data=configs/fields.yaml \
 
 ### Step 16. Train the Bangla recognizer (PaddleOCR)
 
-**16a. Pilot: choose the label format (about 1 day of GPU time).**
-Train two small models on the 50,000-line pilot set for the same number of steps:
-- **A:** labels in normal Unicode order.
-- **B:** labels in visual order (`to_visual_order`), with `from_visual_order` applied to outputs before scoring.
+**Full details: [Bangla_OCR_Training_Plan.md](Bangla_OCR_Training_Plan.md), Steps 11–17**, including the config and the "accuracy is 0.00" checklist.
 
-Compare CER on **real val Bangla lines** (from Step 6, job C). Keep the winner for everything below. We expect B to win on words with ি, ে, ৈ, ো, ৌ. Check those words separately.
-
-**16b. Full training on synthetic data.**
-
-Config `configs/bn_rec.yml`: copy PaddleOCR's `configs/rec/PP-OCRv5/PP-OCRv5_mobile_rec.yml` (or the matching file in the PaddleOCR version you pinned) and change:
-
-| Setting | Value | Why |
-|---|---|---|
-| `Global.character_dict_path` | `data_gen/ben_dict.txt` | Our Bangla characters |
-| `Global.use_space_char` | `true` | Names and addresses have spaces |
-| `Global.max_text_length` | `100` | Long address lines |
-| `Global.pretrained_model` | PP-OCRv5 mobile rec weights | Reuse the backbone. The output layer does not match the new dictionary and is trained from scratch (Paddle skips mismatched layers and logs a warning; this is expected) |
-| Image shape | `[3, 48, 640]` | Wide enough that long address lines are not squeezed |
-| `Train.dataset.label_file_list` | synthetic train list | |
-| `Eval.dataset.label_file_list` | real val Bangla lines | We judge on real data |
-| `Optimizer.lr` | cosine, start 0.0005, warmup 2 epochs | |
-| `epochs` | 60 | |
-| Batch size | 128 (reduce if GPU memory runs out) | |
-
-```bash
-python tools/train.py -c configs/bn_rec.yml
-```
-Expected time: about 1–2 days on one 24 GB GPU for 500,000 lines.
-
-**16c. Fine-tune with real data.**
-Continue from the best 16b checkpoint for 15–20 epochs with a lower start LR (0.0001). Use this training mix:
-- 70% synthetic lines
-- 30% real **train** Bangla lines (about 2,000–5,000 lines, repeated to fill the 30%)
+In short:
+- **Fine-tune, not from scratch.** Start from `devanagari_PP-OCRv5_mobile_rec` training weights via `Global.pretrained_model`.
+- **Config:** our `ben_dict.txt` (built by script), `use_space_char: true`, image width **640**, `max_text_length` **70**, cosine LR 0.0005 with 2 warmup epochs, eval on **real val**.
+- **Stage 0:** smoke test. Memorize 200 lines (≥ 95%) before anything else.
+- **Stage 1:** pilot on 50k lines. Unicode order vs visual order labels; keep the winner.
+- **Stage 2:** main training on 450k synthetic lines, ~30 epochs.
+- **Stage 3:** fine-tune with 70% synthetic + 30% real per epoch (`ratio_list`), LR 0.0001.
+- **Stage 4:** fix the top 30 character confusions with 20k–50k targeted lines, then repeat Stage 3.
 
 **Checks on real val:**
 - Bangla name lines: CER ≤ 2%, exact ≥ 90%.
 - Address lines: CER ≤ 5%.
-- Report the 30 most common character mistakes and feed them back into Steps 10–13 (fonts, degradation, coverage).
+- Bangla dates: exact ≥ 98%.
 
 **Done when:** checks pass. Save `models/bn_rec_v1/`.
 
@@ -543,7 +504,7 @@ Continue from the best 16b checkpoint for 15–20 epochs with a lower start LR (
 
    This is done in our code after decoding. Characters outside the allowed set lower the confidence and trigger review.
 3. If targets from Step 7 are met → **keep it as is.**
-4. If not → fine-tune it the same way as Step 16b/16c, with 50,000 synthetic English lines (names, dates, NID numbers in card fonts) + real English train lines, keeping its original English dictionary.
+4. If not → fine-tune it the same way as Stages 2–3 of the Bangla plan, with 50,000 synthetic English lines (names, dates, NID numbers in card fonts) + real English train lines, keeping its original English dictionary.
 
 **Done when:** English fields meet their targets on val.
 
@@ -618,7 +579,7 @@ Each rejection returns a clear code (`NO_CARD`, `WRONG_SIDE`, `TOO_BLURRY`, `GLA
 | `name_bn`, `father_bn`, `mother_bn`, `spouse_bn`, `birth_place`, `issue_date` | Bangla recognizer |
 | `address_bn` | PP-OCRv5 text detection inside the address crop → sort lines top to bottom → Bangla recognizer on each line → join with ", " |
 
-**Bangla output:** `from_visual_order` (if chosen in 16a) → `normalize`.
+**Bangla output:** `from_visual_order` (if chosen in the Stage 1 pilot) → `normalize`.
 
 **Confidence per field:** keep the per-character scores. Store the lowest character score and the average score. Step 25 uses both.
 
@@ -789,8 +750,10 @@ What the gpay app needs to do (app team):
 | Real photos per card | 2–3 | Step 4 |
 | Synthetic card scenes (card model) | 8,000 + 500 val | Steps 12, 14 |
 | Synthetic flat cards (field model) | 8,000 + 500 val | Steps 12, 15 |
-| Synthetic Bangla lines | 50,000 pilot; 500,000 full (300,000 min); 10,000 val | Steps 13, 16 |
-| Real Bangla lines (from real train cards) | about 2,000–5,000 | Step 16c |
+| Synthetic Bangla lines | 50,000 pilot; 400,000 full; 5,000 val | Steps 13, 16 |
+| YOLO-cut synthetic Bangla crops | 50,000 | Steps 13, 16 |
+| Real Bangla lines (from real train cards) | about 2,000–5,000 (+ ~1,000 real val lines) | Step 16 |
+| Targeted "hard" Bangla lines | 20,000–50,000 per round | Step 16 |
 | Synthetic English lines (only if needed) | 50,000 | Step 17 |
 | Name corpus | 5,000+ first names, 1,000+ second parts | Step 9 |
 | Place corpus | full BBS geocode + post office list | Steps 9, 23 |
@@ -802,7 +765,7 @@ What the gpay app needs to do (app team):
 | Card type, side, 4 corners | YOLOv8s-pose | `yolov8s-pose.pt` | ONNX |
 | Field boxes | YOLOv8s | `yolov8s.pt` | ONNX |
 | English text | PaddleOCR PP-OCRv5 English recognizer | pretrained (unchanged unless Step 17 fails) | ONNX |
-| Bangla text | PaddleOCR PP-OCRv5 mobile recognizer + our Bangla dictionary | PP-OCRv5 mobile rec backbone | ONNX |
+| Bangla text | PaddleOCR PP-OCRv5 mobile recognizer + our Bangla dictionary | `devanagari_PP-OCRv5_mobile_rec` (fallback `PP-OCRv5_mobile_rec`) | ONNX |
 | Address line split | PaddleOCR PP-OCRv5 mobile text detector | pretrained, unchanged | ONNX |
 | Barcode | zxing-cpp (PDF417) | — | Python library |
 
