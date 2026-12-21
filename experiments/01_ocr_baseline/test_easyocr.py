@@ -1,4 +1,4 @@
-﻿import time
+import time
 import easyocr
 
 IMAGES = ["../../data/samples/nid_sample.jpg", "../../data/samples/NID_(Back).jpg"]  # real samples, gitignored
