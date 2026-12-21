@@ -1,45 +1,47 @@
 # Bangla NID Extractor
 
-An end-to-end computer vision and OCR pipeline for extracting structured JSON data from Bangladeshi National ID cards, supporting both Smart NID and Old Laminated NID formats.
+A self-hosted pipeline that reads Bangladeshi National ID cards (Smart NID and Old Laminated NID) from phone photos and returns clean JSON with a confidence score for every field.
 
-## Overview
-
-This project takes front and back photos of a Bangladeshi NID card, corrects tilt and lighting issues, locates each text field, reads Bangla and English characters, and returns clean JSON output with confidence scores.
+The full step-by-step plan is in [NID_Execution_Plan.md](NID_Execution_Plan.md).
 
 ## How It Works
 
-1. **Card Detection and Deskewing**
-   Detects the outer corners of the NID card in a phone photo and applies OpenCV perspective transformation to produce a flat, straight image.
+1. **Quality check (OpenCV).** Rejects photos that are too small, blurry, dark, or full of glare, with a clear reason code.
+2. **Find the card (YOLOv8-pose).** Finds the card, its type and side (smart/old, front/back), and its 4 corners.
+3. **Flatten the card (OpenCV).** Perspective transform to a straight 1600 × 1009 px card. Upside-down photos are fixed too.
+4. **Find the fields (YOLOv8).** One box per field. The portrait and signature are detected only so they can be skipped.
+   - Front: `name_bn`, `name_en`, `father_bn`, `mother_bn`, `spouse_bn` (if present), `dob`, `nid_no`
+   - Back: `address_bn`, `blood_group`, `birth_place`, `issue_date`, `barcode`
+5. **Read the fields (PaddleOCR).**
+   - English fields → PaddleOCR's pretrained English recognizer
+   - Bangla fields → a PaddleOCR recognizer we train on Bangla
+   - Address → split into lines, then read line by line
+   - Barcode (PDF417) → `zxing-cpp`, used only as a cross-check
+6. **Clean and validate (Python).** Bangla → English digits, 10/13/17-digit NID checks, date checks, address parsing against official place names, barcode-vs-OCR comparison.
+7. **JSON output.** Low-confidence fields are flagged for the user to confirm in the app.
 
-2. **Field Localization**
-   Uses an object detection model (RT-DETR or YOLOv8) to crop individual text regions while ignoring the portrait photo.
-   - Front fields: `name_bn`, `name_en`, `father_bn`, `mother_bn`, `dob`, `nid_no`
-   - Back fields: `address_bn`, `blood_group`, `issue_date`
+Image enhancement (CLAHE, upscaling, filtering) is off by default. It is only turned on if an A/B test on real photos shows it helps.
 
-3. **Image Enhancement and Text Recognition**
-   - Decodes the PDF417 barcode on the back of Smart NIDs using `zxing-cpp` for exact English fields.
-   - Enhances blurry or low-light text crops using bicubic upscaling, CLAHE contrast adjustment, and bilateral filtering.
-   - Reads Bangla and English text strips using a custom Bangla-trained PaddleOCR recognition model.
-
-4. **Post-Processing and JSON Output**
-   Converts Bangla digits to standard English digits, validates 10, 13, and 17-digit NID formats, and returns structured JSON.
+All models run as ONNX on CPU in production. No cloud OCR or LLM APIs are used.
 
 ## Project Structure
 
 ```text
 bangla-nid-extractor/
-├── data_gen/
-│   ├── generate_cards.py
-│   └── generate_ocr_strips.py
-├── phase1_detector/
-│   ├── deskew.py
-│   └── train_detector.py
-├── phase2_ocr/
-│   ├── barcode_reader.py
-│   ├── enhance.py
-│   └── ben_dict.txt
-├── phase3_api/
-│   ├── main.py
-│   └── postprocess.py
-├── requirements.txt
-└── README.md
+├── NID_Execution_Plan.md
+├── configs/          # YOLOv8 and PaddleOCR training configs
+├── data_gen/         # corpora, card templates, fonts, synthetic data generators
+├── nid/              # the pipeline: quality, card/field detection, OCR, barcode, postprocess
+├── training/         # training and ONNX export scripts
+├── eval/             # evaluation tool and reports
+├── api/              # FastAPI service
+├── tests/
+├── requirements/
+└── Dockerfile
+```
+
+`data/` and `models/` are local only and never committed. **Never commit real NID images.**
+
+## License Note
+
+YOLOv8 (Ultralytics) is AGPL-3.0. A license decision (Ultralytics Enterprise license or AGPL compliance) is required before production use. See Step 30 of the plan.
