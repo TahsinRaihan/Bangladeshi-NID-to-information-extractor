@@ -11,8 +11,11 @@ models:
   bn_rec_dict: models/bn_rec_v1/ben_dict.txt
   text_det: models/text_det.onnx           # PP-OCRv5 mobile text detection (address line split)
 
+reference:
+  places: nid/resources/places_bbs.csv     # official place list for address checks (Step 23)
+
 bangla:
-  visual_order_labels: true                # TODO: set from the Stage 1 pilot result
+  visual_order_labels: true               # TODO: set from the Stage 1 pilot result
 
 card:
   canonical_width: 1600
