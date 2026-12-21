@@ -28,19 +28,29 @@ All models run as ONNX on CPU in production. No cloud OCR or LLM APIs are used.
 
 ```text
 bangla-nid-extractor/
-├── NID_Execution_Plan.md
-├── configs/          # YOLOv8 and PaddleOCR training configs
-├── data_gen/         # corpora, card templates, fonts, synthetic data generators
-├── nid/              # the pipeline: quality, card/field detection, OCR, barcode, postprocess
-├── training/         # training and ONNX export scripts
-├── eval/             # evaluation tool and reports
+├── NID_Execution_Plan.md         # whole pipeline, step by step
+├── Bangla_OCR_Training_Plan.md   # Bangla recognizer, step by step
+├── LICENSES.md                   # license of every model and library
+├── configs/          # YOLOv8 dataset configs, PaddleOCR Bangla overrides, pipeline.yaml (runtime)
+├── data_gen/         # corpora, templates, fonts, synthetic data, real-data splits and label conversion, label checks
+├── nid/              # the pipeline (python -m nid):
+│                     #   quality -> card_detector + geometry (OpenCV straightening) -> field_detector
+│                     #   -> enhance (off by default) -> ocr (English + Bangla) + barcode
+│                     #   -> postprocess -> confidence -> pipeline (JSON)
+├── training/         # YOLOv8 + PaddleOCR training, ONNX export
+├── eval/             # evaluation tools and reports
 ├── api/              # FastAPI service
-├── tests/
-├── requirements/
+├── scripts/          # one-time setup: PaddleOCR source checkout, pretrained model download
+├── experiments/      # quick tests (OCR baseline, barcode check)
+├── docs/             # card field list
+├── tests/            # unit tests (skipped until each module is written)
+├── requirements/     # env-yolo, env-paddle, env-serve, dev
+├── data/             # local only, folder skeleton in git (see data/README.md)
+├── models/           # local only, see models/MODELS.md
 └── Dockerfile
 ```
 
-`data/` and `models/` are local only and never committed. **Never commit real NID images.**
+`data/` and `models/` hold only READMEs and empty-folder markers in git. **Never commit real NID images.**
 
 ## License Note
 
