@@ -1,0 +1,53 @@
+# OUR changes to PaddleOCR's stock PP-OCRv5_mobile_rec.yml.
+# Bangla OCR Training Plan, Step 11.
+#
+# training/make_bn_rec_config.py merges this file on top of the stock config from
+# third_party/PaddleOCR and writes configs/bn_rec.yml (generated, gitignored).
+# Keep EVERYTHING else from the stock file. If a key name differs in the pinned
+# PaddleOCR version, keep the MEANING of the change, not the exact key.
+#
+# Rules (see "Accuracy is 0.00" checklist in the plan):
+#   - max_text_length must stay <= image width / 8 minus a margin (640 / 8 = 80 -> 70)
+#   - checkpoints stays EMPTY; we fine-tune with pretrained_model
+#   - the same ben_dict.txt and use_space_char are used for train, eval, export, inference
+
+Global:
+  epoch_num: 30
+  save_model_dir: ./output/bn_rec
+  eval_batch_step: [0, 2000]
+  cal_metric_during_train: true
+  pretrained_model: ./models/pretrained/devanagari_PP-OCRv5_mobile_rec/best_accuracy
+  checkpoints: null
+  character_dict_path: ./data_gen/ben_dict.txt
+  max_text_length: 70
+  use_space_char: true
+  d2s_train_image_shape: [3, 48, 640]
+
+Optimizer:
+  lr:
+    name: Cosine
+    learning_rate: 0.0005     # for batch 128; scale with batch size
+    warmup_epoch: 2
+
+# The merge script also sets these (they are inside lists in the stock file):
+#   Architecture.Head.head_list[NRTRHead].max_text_length = Global.max_text_length
+#   Eval.dataset.transforms[RecResizeImg].image_shape = [3, 48, 640]
+_list_overrides:
+  nrtr_max_text_length: 70
+  eval_image_shape: [3, 48, 640]
+
+Train:
+  dataset:
+    data_dir: ./data/ocr/
+    label_file_list:
+      - ./data/ocr/synth/synth_train.txt
+      - ./data/ocr/yolo_crops/yolo_train.txt
+  sampler:
+    scales: [[640, 32], [640, 48], [640, 64]]
+    first_bs: 128
+
+Eval:
+  dataset:
+    data_dir: ./data/ocr/
+    label_file_list:
+      - ./data/ocr/real/real_val.txt

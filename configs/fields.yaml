@@ -1,0 +1,26 @@
+# YOLOv8 dataset config: field boxes on the flattened 1600 x 1009 card.
+# Execution Plan Step 15.
+#
+# MUST match nid/fields.py (tests/test_fields_consistency.py checks this).
+# Boxes cover only the VALUE, not the printed label ("Mst Fatema Begum", not "Name:").
+# Final field list is confirmed from real cards in Execution Plan Step 5 (docs/card_fields.md).
+
+path: data/synthetic/yolo_fields
+train: images/train
+val: images/val
+
+names:
+  0: name_bn
+  1: name_en
+  2: father_bn
+  3: mother_bn
+  4: spouse_bn
+  5: dob
+  6: nid_no
+  7: portrait
+  8: signature
+  9: address_bn
+  10: blood_group
+  11: birth_place
+  12: issue_date
+  13: barcode

@@ -1,0 +1,19 @@
+# YOLOv8-pose dataset config: card type/side + 4 corners.
+# Execution Plan Step 14.
+#
+# Corner order is the CARD's own order, even when the photo is upside down:
+#   0 = top-left, 1 = top-right, 2 = bottom-right, 3 = bottom-left
+# Train with fliplr=0 and flipud=0 (a mirrored card does not exist).
+
+path: data/synthetic/yolo_card
+train: images/train
+val: images/val
+
+kpt_shape: [4, 3]        # 4 corners, each (x, y, visible)
+flip_idx: [1, 0, 3, 2]   # only used if flipping is turned on; keep flipping OFF
+
+names:
+  0: smart_front
+  1: smart_back
+  2: old_front
+  3: old_back

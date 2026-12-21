@@ -1,0 +1,47 @@
+# Runtime settings for the extraction pipeline (nid/pipeline.py).
+# Values marked TODO-calibrate are placeholders. Set them on the REAL val set
+# (Execution Plan Steps 19 and 25). Never tune on the test set.
+
+models:
+  card_pose: models/card_pose_v1.onnx
+  fields: models/fields_v1.onnx
+  en_rec: models/en_rec.onnx               # pinned pretrained PaddleOCR English recognizer
+  en_rec_dict: models/en_dict.txt
+  bn_rec: models/bn_rec_v1.onnx
+  bn_rec_dict: models/bn_rec_v1/ben_dict.txt
+  text_det: models/text_det.onnx           # PP-OCRv5 mobile text detection (address line split)
+
+bangla:
+  visual_order_labels: true                # TODO: set from the Stage 1 pilot result
+
+card:
+  canonical_width: 1600
+  canonical_height: 1009
+  card_imgsz: 640
+  fields_imgsz: 1024
+
+crops:
+  padding_px: 4
+
+recognizer:
+  image_height: 48
+  max_image_width: 640
+
+input:
+  max_file_mb: 10
+  min_short_side_px: 720
+  allowed_formats: [jpeg, png]
+
+quality:                                   # TODO-calibrate all
+  min_card_confidence: 0.6
+  min_card_area_ratio: 0.20
+  min_blur_laplacian_var: 100.0
+  max_glare_ratio: 0.05
+  min_mean_brightness: 60
+
+confidence:                                # TODO-calibrate per field (Step 25)
+  default_threshold: 0.90
+  critical_fields: [nid_no, dob]
+
+enhancement:
+  enabled: false                           # only turn on if the Step 24 A/B test says so
