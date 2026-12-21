@@ -1,0 +1,47 @@
+# Keep the Docker build context small and free of real NID data.
+# Only nid/, api/, configs/pipeline.yaml, requirements/env-serve.txt and models/*.onnx are needed.
+
+.git
+data/
+runs/
+output/
+third_party/
+experiments/
+data_gen/
+training/
+eval/
+tests/
+docs/
+
+# Training weights and checkpoints (production uses ONNX only)
+models/pretrained/
+models/**/*.pt
+models/**/*.pth
+models/**/*.pdparams
+models/**/*.pdiparams
+models/**/*.pdopt
+
+# Images anywhere
+**/*.jpg
+**/*.jpeg
+**/*.png
+**/*.bmp
+**/*.tif
+**/*.tiff
+**/*.webp
+**/*.heic
+
+# Environments, caches, secrets
+paddle_env/
+venv/
+.venv/
+env/
+env-*/
+testing existing ocr models/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.env
+*.key
+.vscode/
+.idea/
