@@ -1,0 +1,9 @@
+# env-yolo: train and export the YOLOv8 card and field models.
+# Use Linux or WSL2 with a CUDA GPU.
+# Pin exact versions after the first working install (pip freeze).
+
+ultralytics            # pin after first install. NOTE: AGPL-3.0, see LICENSES.md
+torch                  # pin after first install. Install the CUDA build that matches your driver
+opencv-python          # pin after first install
+numpy==2.3.5
+onnx                   # pin after first install (needed for export)

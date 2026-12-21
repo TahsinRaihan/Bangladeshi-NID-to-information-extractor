@@ -1,0 +1,18 @@
+# env-paddle: Bangla recognizer training/export + synthetic data generation.
+# Use Linux or WSL2 with a CUDA GPU.
+# PaddleOCR training code itself comes from scripts/setup_paddleocr.sh (third_party/PaddleOCR).
+#
+# Versions below match what was tested in the old paddle_env (PaddleOCR 3.8.0).
+# This is newer than the plan assumed: check config file names in the 3.8.0 source.
+
+paddlepaddle-gpu==3.3.1   # CPU-only machines: paddlepaddle==3.3.1
+paddleocr==3.8.0
+paddle2onnx               # pin after first install
+numpy==2.3.5
+
+# Synthetic data generation
+pillow                    # pin after first install. Must report features.check("raqm") == True
+albumentations            # pin after first install. The ORIGINAL MIT package, NOT albumentationsx (AGPL)
+opencv-python             # pin after first install
+rapidfuzz                 # pin after first install
+pyyaml                    # pin after first install

@@ -1,0 +1,11 @@
+# env-serve: production API. ONNX models only, no Ultralytics or Paddle.
+
+onnxruntime==1.32.0
+numpy==2.3.5
+opencv-python-headless    # pin after first install
+zxing-cpp                 # pin after first install
+rapidfuzz                 # pin after first install
+pyyaml                    # pin after first install
+fastapi                   # pin after first install
+uvicorn                   # pin after first install
+python-multipart          # pin after first install (file uploads in FastAPI)
