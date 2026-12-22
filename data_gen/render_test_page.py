@@ -86,7 +86,7 @@ PART_B = [
     "Place of Birth: CHATTAGRAM    Blood Group: B+    Issue Date: 15 Jan 2021",
 ]
 
-# Fonts that use the old Bijoy encoding cannot draw Unicode text directly (see unicode_to_bijoy.py)
+# Fonts that use the old Bijoy encoding (SutonnyMJ ...) draw text converted by unicode_to_bijoy.py
 BIJOY_FONT_HINTS = ("mj",)
 
 WIDTH = 1700
@@ -175,11 +175,42 @@ def draw_page(title: str, font: ImageFont.FreeTypeFont, sections: list[tuple[str
     page.save(out)
 
 
+def bijoy_sections(sections: list[tuple[str, list[str]]]) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """Convert every line to Bijoy. Lines Bijoy cannot draw are left out and listed (A3 = Part A, line 3)."""
+    from data_gen.unicode_to_bijoy import can_draw_in_bijoy, unicode_to_bijoy
+
+    converted, left_out = [], []
+    for heading, lines in sections:
+        keep = []
+        for n, line in enumerate(lines, 1):
+            if can_draw_in_bijoy(line):
+                keep.append(unicode_to_bijoy(line))
+            else:
+                left_out.append(f"{heading[0]}{n}")
+        converted.append((heading + " (converted to Bijoy)", keep))
+    return converted, left_out
+
+
+def render_bijoy_font(font_path: Path, sections: list[tuple[str, list[str]]], out_dir: Path) -> None:
+    label_font = ImageFont.load_default(size=LABEL_SIZE)
+    font = ImageFont.truetype(str(font_path), TEXT_SIZE, layout_engine=ImageFont.Layout.RAQM)
+    converted, left_out = bijoy_sections(sections)
+    note = wrap("Bijoy font: lines with English letters or forms Bijoy cannot hold are left out: "
+                + " ".join(left_out), label_font, WIDTH - 2 * MARGIN) if left_out else []
+    missing = missing_chars(font, "".join(line for _, lines in converted for line in lines))
+    note += missing_note(missing, label_font)
+    draw_page(f"{font_path.name} ({' '.join(font.getname())})", font, converted, note, "black",
+              out_dir / f"{font_path.stem}.png")
+    status = f"missing {' '.join(missing)}" if missing else "no missing characters"
+    print(f"{font_path.name}: Bijoy font, {len(left_out)} lines left out, {status}")
+
+
 def render(fonts: list[Path], out_dir: Path) -> list[str]:
     """Draw one page per font plus the no-shaping reference. Return the names of skipped fonts."""
     label_font = ImageFont.load_default(size=LABEL_SIZE)
     usable = [f for f in fonts if not is_bijoy_font(f)]
-    skipped = [f.name for f in fonts if is_bijoy_font(f)]
+    bijoy = [f for f in fonts if is_bijoy_font(f)]
+    skipped: list[str] = []
     if not usable:
         raise SystemExit("No usable Unicode Bangla fonts found.")
 
@@ -198,6 +229,8 @@ def render(fonts: list[Path], out_dir: Path) -> list[str]:
                   out_dir / f"{font_path.stem}.png")
         status = f"missing {' '.join(missing)}" if missing else "no missing characters"
         print(f"{font_path.name}: {status}")
+    for font_path in bijoy:
+        render_bijoy_font(font_path, sections, out_dir)
     return skipped
 
 
@@ -211,7 +244,7 @@ def main() -> None:
     skipped = render(fonts, args.out_dir)
     print(f"Saved pages in {args.out_dir}")
     for name in skipped:
-        print(f"Skipped {name}: Bijoy font, needs unicode_to_bijoy() first (Laptop prep Step 4)", file=sys.stderr)
+        print(f"Skipped {name}", file=sys.stderr)
 
 
 if __name__ == "__main__":
