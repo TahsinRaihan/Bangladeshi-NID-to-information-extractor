@@ -47,7 +47,8 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from data_gen import degrade  # noqa: E402
 from data_gen.corpora.build_corpora import fake_dob, fake_issue_date, to_bn_digits  # noqa: E402
 from nid.bangla_text import (  # noqa: E402
-    HASANT, ZWJ, bn_to_ascii_digits, conjuncts, has_only_label_chars, normalize, to_visual_order,
+    HASANT, ZWJ, bn_to_ascii_digits, conjuncts, has_only_label_chars, normalize, sign_starts_word,
+    to_visual_order,
 )
 
 MAX_LABEL_LEN = 70
@@ -133,9 +134,11 @@ def wrap_text(text: str, max_chars: int) -> list[str]:
 # ---------------------------------------------------------------- text
 
 def _read_lines(path: Path) -> list[str]:
-    """Normalized lines; lines with characters that can't be on a card are skipped."""
+    """Normalized lines; lines with characters that can't be on a card, or with a word that
+    starts with a vowel sign (a typo), are skipped."""
     with open(path, encoding="utf-8") as f:
-        return [s for s in (normalize(line) for line in f) if s and has_only_label_chars(s)]
+        return [s for s in (normalize(line) for line in f)
+                if s and has_only_label_chars(s) and not sign_starts_word(s)]
 
 
 def coverage_units(text: str) -> set[str]:
