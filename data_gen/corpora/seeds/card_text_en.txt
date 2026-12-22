@@ -1,0 +1,11 @@
+# English card lines (invented values). Own work. One line each; # = comment.
+# For the English/number font check (Laptop prep Step 4) and Execution Plan Step 17.
+Name: MD. TANVIR AHMED    Date of Birth: 04 Oct 1988
+NID No: 123 456 7890    ID NO: 19882694812345678
+Place of Birth: CHATTAGRAM    Blood Group: B+    Issue Date: 15 Jan 2021
+Place of Birth: BRAHMANBARIA    Issue Date: 27 Feb 2022
+# Smart NID back: MRZ lines (printed in an OCR-B style font, not a Bangla font).
+# Not in our field list yet; kept here in case Step 5 (barcode/field check) shows it is worth reading.
+I<BGD123456789<0<<<<<<<<<<<<<<
+8810045M3101142BGD<<<<<<<<<<<4
+AHMED<<MD<TANVIR<<<<<<<<<<<<<<
