@@ -128,6 +128,25 @@ def test_round_trip_all_seed_lines():
     assert failed == []
 
 
+CORPORA_DIR = Path(__file__).resolve().parents[1] / "data" / "corpora"
+CORPUS_FILES = ["names_bn.txt", "prefixes_bn.txt", "places_bn.txt", "streets_bn.txt",
+                "addresses_bn.txt", "general_bn.txt"]
+
+
+@pytest.mark.parametrize("name", CORPUS_FILES)
+def test_round_trip_full_corpus(name):
+    """Bangla plan Step 3: round trip must hold for 100% of the corpus lines (built in Step 3)."""
+    path = CORPORA_DIR / name
+    if not path.exists():
+        pytest.skip(f"{path} not built yet (run data_gen/corpora/build_corpora.py)")
+    failed = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = bt.normalize(line)
+        if text != line or bt.from_visual_order(bt.to_visual_order(text)) != text:
+            failed.append(line)
+    assert failed == [], f"{len(failed)} lines fail, first: {failed[:5]}"
+
+
 def test_normalize_idempotent_on_seed_lines():
     for line in seed_lines():
         once = bt.normalize(line)
