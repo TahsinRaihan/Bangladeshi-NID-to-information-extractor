@@ -79,9 +79,14 @@ HARD_MIN_SCORE = 3.0
 
 # Targeted coverage lines: share of coverage lines, how strongly rare units are preferred
 # (weight = lines_with_unit ** -TARGET_POWER), and how many corpus lines a unit needs to be a target.
-TARGETED_SHARE = 0.5
-TARGET_POWER = 0.75
-TARGET_MIN_LINES = 5
+TARGETED_SHARE = 0.7
+TARGET_POWER = 0.5
+
+# Letters that are rare in real Bangla text but must still reach the coverage minimum.
+# In RARE_WORD_SHARE of hard-case lines, one word is picked for one of these (evenly).
+RARE_LETTERS = "\u09dd\u09a2\u0994\u098a\u0990\u098b\u0988"  # ঢ় ঢ ঔ ঊ ঐ ঋ ঈ
+RARE_WORD_SHARE = 0.3
+TARGET_MIN_LINES = 20
 
 
 # ---------------------------------------------------------------- labels
@@ -167,6 +172,8 @@ class TextMaker:
         scored = sorted((w, s) for w in words if (s := hard_score(w)) >= HARD_MIN_SCORE)
         self.hard_words = [w for w, _ in scored]
         self._hard_cum = list(accumulate(s for _, s in scored))
+        self.rare_words = {ch: sorted(w for w in words if ch in w) for ch in RARE_LETTERS}
+        self.rare_words = {ch: ws for ch, ws in self.rare_words.items() if ws}
 
     def make(self, kind: str, rng: random.Random) -> str:
         return {"name": self.name, "address": self.address, "short": self.short,
@@ -241,6 +248,9 @@ class TextMaker:
 
     def hard(self, rng: random.Random) -> str:
         words = rng.choices(self.hard_words, cum_weights=self._hard_cum, k=rng.randint(2, 6))
+        if self.rare_words and rng.random() < RARE_WORD_SHARE:
+            letter = rng.choice(sorted(self.rare_words))
+            words[rng.randrange(len(words))] = rng.choice(self.rare_words[letter])
         sep = rng.choice([" ", " ", " ", ", "])
         return sep.join(words)
 
