@@ -52,6 +52,7 @@ venv/
 .venv/
 env/
 env-*/
+.venv-*/
 
 # Secrets
 .env
