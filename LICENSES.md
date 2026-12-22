@@ -15,7 +15,9 @@ Every library, model weight, font and data source we use must be listed here **b
 | FastAPI / uvicorn | API service | MIT / BSD | |
 | rapidfuzz | Fuzzy matching | MIT | |
 | FriBiDi 1.0.18 (conda-forge build, `fribidi-0.dll`) | Turns on Pillow's Bangla text shaping on Windows, for synthetic data only | LGPL-2.1-or-later | Loaded as a separate DLL by `scripts/setup_fribidi.py` + `data_gen/text_render.py`. Not committed, not shipped in production |
-| Fonts (Nikosh, SolaimanLipi, SutonnyMJ, Kalpurush, Siyam Rupali, Noto Bengali, Hind Siliguri, Mukti) | Synthetic data | TBD per font | Fill in from `data_gen/fonts/README.md` |
+| Fonts: Kalpurush, Hind Siliguri, Noto Sans Bengali, Noto Serif Bengali, Arimo (pinned in `scripts/download_fonts.py`) | Drawing synthetic training images | OFL-1.1 | Not committed, not shipped. Details in `data_gen/fonts/README.md` |
+| Font: Mukti (pinned by sha256) | Drawing synthetic training images | GPL-3.0-or-later WITH font exception | Not committed, not shipped |
+| Fonts NOT cleared yet: Nikosh (maybe CC BY-NC-ND), SolaimanLipi (GPL), Siyam Rupali (unclear), SutonnyMJ (commercial), OCR-B (unclear), Nirmala UI (Windows EULA) | Candidates for synthetic images | **Legal to confirm** | Not used for training until confirmed. See `data_gen/fonts/README.md` |
 | pyarrow 27.0.0 | Reads the Bangla Wikipedia parquet files (corpus builder only) | Apache-2.0 | `.venv-paddle` only, not shipped |
 | nuhil/bangladesh-geocode @708b2db (BBS via UN OCHA HDX; GeoNames post codes) | Places and post codes for synthetic text; later `nid/resources/places_bbs.csv` | MIT; underlying data CC BY-IGO and CC BY 4.0 (attribution) | Details in `data/corpora/SOURCES.md`. **Ships** at runtime later (Step 11), so the attribution must ship too |
 | faruk/bengali-names-vs-gender @ca5782a | Bangla names for synthetic text | AFL-3.0 | Synthetic data only, not shipped |
