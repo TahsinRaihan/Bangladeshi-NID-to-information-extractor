@@ -148,3 +148,10 @@ def test_unknown_level_rejected():
         d.random_damage(text_strip(), "extreme")
     with pytest.raises(ValueError):
         d.apply_effects(text_strip(), ["blur"], "clean")
+
+
+def test_blur_scales_with_text_height():
+    img = text_strip()
+    small = d.blur(img, (5, 5), (2, 2), text_px=16, rng=rng(3))
+    large = d.blur(img, (5, 5), (2, 2), text_px=64, rng=rng(3))
+    assert np.abs(large.astype(int) - img).mean() > np.abs(small.astype(int) - img).mean()
