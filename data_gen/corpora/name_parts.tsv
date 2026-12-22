@@ -1,8 +1,9 @@
 # Name parts for synthetic Bangla + English names. Typed by hand. Own work.
 # Parts only, never a real person. Nothing from real NID cards.
 # Columns (TAB separated): bn  en  role  community  gender
-#   role:      prefix | initials | lead | given | second | family
+#   role:      prefix | initials | lead | core | given | second | family
 #              lead   = needs a given after it (আব্দুর -> আব্দুর রহমান)
+#              core   = attribute names that follow a Muslim lead (রহমান, করিম); also used as given
 #              second = goes after a given (জসিম উদ্দিন, ফাতেমা আক্তার)
 #   community: muslim | hindu | christian | indigenous | any
 #   gender:    m | f | any
@@ -66,39 +67,39 @@
 নুর	Nur	lead	muslim	m
 শাহ	Shah	lead	muslim	m
 
-# ---------- Muslim given (male) ----------
-রহমান	Rahman	given	muslim	m
-রহিম	Rahim	given	muslim	m
-করিম	Karim	given	muslim	m
-কাদের	Kader	given	muslim	m
-কাইয়ুম	Kaiyum	given	muslim	m
-মান্নান	Mannan	given	muslim	m
-মালেক	Malek	given	muslim	m
-হাকিম	Hakim	given	muslim	m
-জব্বার	Jabbar	given	muslim	m
-গফুর	Gafur	given	muslim	m
-সাত্তার	Sattar	given	muslim	m
-লতিফ	Latif	given	muslim	m
-হালিম	Halim	given	muslim	m
-বারী	Bari	given	muslim	m
-আউয়াল	Awal	given	muslim	m
-কুদ্দুস	Kuddus	given	muslim	m
-খালেক	Khalek	given	muslim	m
-মজিদ	Mojid	given	muslim	m
-ওয়াহাব	Wahab	given	muslim	m
-আজিজ	Aziz	given	muslim	m
-রশিদ	Rashid	given	muslim	m
-বাতেন	Baten	given	muslim	m
-কালাম	Kalam	given	muslim	m
-কাশেম	Kashem	given	muslim	m
-হাশেম	Hashem	given	muslim	m
-বাশার	Bashar	given	muslim	m
-মতিন	Motin	given	muslim	m
-মমিন	Momin	given	muslim	m
-জলিল	Jalil	given	muslim	m
-সামাদ	Samad	given	muslim	m
-ছালাম	Salam	given	muslim	m
-সালাম	Salam	given	muslim	m
+# ---------- Muslim core + given (male) ----------
+রহমান	Rahman	core	muslim	m
+রহিম	Rahim	core	muslim	m
+করিম	Karim	core	muslim	m
+কাদের	Kader	core	muslim	m
+কাইয়ুম	Kaiyum	core	muslim	m
+মান্নান	Mannan	core	muslim	m
+মালেক	Malek	core	muslim	m
+হাকিম	Hakim	core	muslim	m
+জব্বার	Jabbar	core	muslim	m
+গফুর	Gafur	core	muslim	m
+সাত্তার	Sattar	core	muslim	m
+লতিফ	Latif	core	muslim	m
+হালিম	Halim	core	muslim	m
+বারী	Bari	core	muslim	m
+আউয়াল	Awal	core	muslim	m
+কুদ্দুস	Kuddus	core	muslim	m
+খালেক	Khalek	core	muslim	m
+মজিদ	Mojid	core	muslim	m
+ওয়াহাব	Wahab	core	muslim	m
+আজিজ	Aziz	core	muslim	m
+রশিদ	Rashid	core	muslim	m
+বাতেন	Baten	core	muslim	m
+কালাম	Kalam	core	muslim	m
+কাশেম	Kashem	core	muslim	m
+হাশেম	Hashem	core	muslim	m
+বাশার	Bashar	core	muslim	m
+মতিন	Motin	core	muslim	m
+মমিন	Momin	core	muslim	m
+জলিল	Jalil	core	muslim	m
+সামাদ	Samad	core	muslim	m
+ছালাম	Salam	core	muslim	m
+সালাম	Salam	core	muslim	m
 আব্দুল্লাহ	Abdullah	given	muslim	m
 আবদুল্লাহ	Abdullah	given	muslim	m
 শামছুদ্দোহা	Shamsuddoha	given	muslim	m
