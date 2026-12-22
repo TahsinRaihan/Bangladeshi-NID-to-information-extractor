@@ -206,6 +206,97 @@ def perspective_scene(card: np.ndarray, background: np.ndarray) -> tuple[np.ndar
     raise NotImplementedError
 
 
-def random_damage(img: np.ndarray, level: str) -> np.ndarray:
-    """Apply a random mix. level: 'clean' | 'light' | 'medium' | 'heavy'."""
-    raise NotImplementedError
+EFFECTS = {
+    "fade": fade, "lighting": lighting, "glare": glare, "blur": blur,
+    "low_resolution": low_resolution, "noise": noise, "jpeg": jpeg,
+}
+
+# Order they are applied in: the card first (fade), then the room (light, glare),
+# then the camera (blur, resolution, sensor noise), then saving the file (JPEG).
+EFFECT_ORDER = list(EFFECTS)
+
+# How often each effect is picked (the most important ones for text lines are higher).
+EFFECT_WEIGHTS = {
+    "fade": 1, "lighting": 2, "glare": 2, "blur": 3,
+    "low_resolution": 3, "noise": 2, "jpeg": 3,
+}
+
+# How many effects per level (min, max), and how strong each one is.
+LEVELS: dict[str, dict] = {
+    "clean": {"count": (0, 0)},
+    "light": {
+        "count": (1, 2),
+        "fade": {"ink": (0.75, 0.95), "tint": (0.0, 0.08)},
+        "lighting": {"brightness": (0.8, 1.1), "shadow_prob": 0.3,
+                     "shadow_strength": (0.75, 0.9), "gamma": (1.0, 1.3)},
+        "glare": {"haze": (0.03, 0.15), "spots": (0, 1), "spot_strength": (0.2, 0.5)},
+        "blur": {"motion_kernel": (3, 5), "defocus_radius": (1.0, 1.5)},
+        "low_resolution": {"text_height_px": (16, 24)},
+        "noise": {"sigma": (2, 6)},
+        "jpeg": {"quality": (60, 95)},
+    },
+    "medium": {
+        "count": (2, 3),
+        "fade": {"ink": (0.6, 0.9), "tint": (0.0, 0.12)},
+        "lighting": {"brightness": (0.65, 1.1), "shadow_prob": 0.5,
+                     "shadow_strength": (0.6, 0.85), "gamma": (1.0, 1.6)},
+        "glare": {"haze": (0.05, 0.25), "spots": (0, 2), "spot_strength": (0.3, 0.7)},
+        "blur": {"motion_kernel": (3, 7), "defocus_radius": (1.0, 2.2)},
+        "low_resolution": {"text_height_px": (13, 20)},
+        "noise": {"sigma": (3, 10)},
+        "jpeg": {"quality": (40, 85)},
+    },
+    "heavy": {
+        "count": (3, 4),
+        "fade": {"ink": (0.45, 0.8), "tint": (0.05, 0.2)},
+        "lighting": {"brightness": (0.5, 1.1), "shadow_prob": 0.7,
+                     "shadow_strength": (0.5, 0.75), "gamma": (1.2, 2.0)},
+        "glare": {"haze": (0.1, 0.35), "spots": (1, 3), "spot_strength": (0.4, 0.85)},
+        "blur": {"motion_kernel": (5, 9), "defocus_radius": (1.5, 3.0)},
+        "low_resolution": {"text_height_px": (10, 16)},
+        "noise": {"sigma": (6, 16)},
+        "jpeg": {"quality": (25, 60)},
+    },
+}
+
+
+def damage_plan(level: str, rng: np.random.Generator | None = None) -> list[str]:
+    """Pick which effects to use for one image, in the order they will be applied."""
+    if level not in LEVELS:
+        raise ValueError(f"unknown level {level!r}; use one of {list(LEVELS)}")
+    rng = _rng(rng)
+    lo, hi = LEVELS[level]["count"]
+    n = int(rng.integers(lo, hi + 1))
+    if n == 0:
+        return []
+    weights = np.array([EFFECT_WEIGHTS[name] for name in EFFECT_ORDER], np.float64)
+    picked = set(rng.choice(EFFECT_ORDER, size=n, replace=False, p=weights / weights.sum()))
+    return [name for name in EFFECT_ORDER if name in picked]
+
+
+def apply_effects(img: np.ndarray, names: list[str], level: str, *,
+                  text_px: int | None = None,
+                  rng: np.random.Generator | None = None) -> np.ndarray:
+    """Apply the named effects with the strength of the given level."""
+    _check(img)
+    if level not in LEVELS or (level == "clean" and names):
+        raise ValueError(f"level {level!r} can't apply effects {names}")
+    rng = _rng(rng)
+    out = img.copy()
+    for name in names:
+        kwargs = dict(LEVELS[level][name])
+        if name == "low_resolution":
+            kwargs["text_px"] = text_px
+        out = EFFECTS[name](out, rng=rng, **kwargs)
+    return out
+
+
+def random_damage(img: np.ndarray, level: str, *, text_px: int | None = None,
+                  rng: np.random.Generator | None = None) -> np.ndarray:
+    """Apply a random mix. level: 'clean' | 'light' | 'medium' | 'heavy'.
+
+    clean: no change. light: 1-2 effects. medium: 2-3. heavy: 3-4, stronger.
+    text_px: text height in the image (used by low_resolution; see there).
+    """
+    rng = _rng(rng)
+    return apply_effects(img, damage_plan(level, rng), level, text_px=text_px, rng=rng)
