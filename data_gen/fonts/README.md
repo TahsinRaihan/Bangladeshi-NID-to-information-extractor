@@ -34,5 +34,6 @@ turn out to be the real card fonts, getting them cleared is the most useful font
 - Render the test pages: `python -m data_gen.render_test_page` → one image per font in `data/samples/render_test/`. Part A checks letters (alphabet, conjuncts, phalas, normalization pairs, punctuation, A–Z); Part B shows card-like lines. Missing characters are listed in red at the top. `00_no_shaping.png` shows what broken Bangla looks like, for comparison.
 - A Bangla reader must approve the page for every font we keep.
 - A font with missing characters can only draw lines that don't use them. The generator must check this per line.
+- Bijoy fonts (file name ending in `MJ`, e.g. `SutonnyMJ.ttf`): drop the licensed file here and run the test page. Each line is converted with `data_gen/unicode_to_bijoy.py`; lines with English letters or forms Bijoy cannot hold (র‍্য, ক্ষ্ম, visible hasant) are left out and listed. The generator must call `can_draw_in_bijoy(line)` before using a Bijoy font, and draw the English parts with another font. If letters look wrong, try `flavour="classic"` (older SutonnyMJ files).
 - Always draw `normalize()`d text (some fonts, e.g. Mukti, break on the old ত্+ZWJ form of ৎ).
 - Variable fonts (`*-Variable.ttf`) hold every weight in one file. Pillow: `font.set_variation_by_axes([weight])` or `font.set_variation_by_name("Bold")`.
