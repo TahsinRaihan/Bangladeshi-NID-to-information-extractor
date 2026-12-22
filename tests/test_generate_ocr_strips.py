@@ -239,8 +239,11 @@ def test_generate_writes_matching_files(tmp_path, corpora):
         g.generate("smoke", 12, 5, out, data_dir, corpora)
 
 
-def test_targeted_coverage_cuts_from_corpus_lines(texts, monkeypatch):
+def test_targeted_coverage_cuts_from_corpus_lines(corpora, monkeypatch):
     monkeypatch.setattr(g, "TARGETED_SHARE", 1.0)
+    monkeypatch.setattr(g, "TARGET_MIN_LINES", 1)
+    texts = g.TextMaker(corpora)
+    assert texts.targets
     all_lines = [normalize(x) for lines in TINY_CORPORA.values() for x in lines]
     rng = random.Random(6)
     for _ in range(50):
@@ -248,7 +251,9 @@ def test_targeted_coverage_cuts_from_corpus_lines(texts, monkeypatch):
         assert any(line in full for full in all_lines)
 
 
-def test_rare_targets_weigh_more(texts):
+def test_rare_targets_weigh_more(corpora, monkeypatch):
+    monkeypatch.setattr(g, "TARGET_MIN_LINES", 1)  # the tiny corpus has few lines per unit
+    texts = g.TextMaker(corpora)
     weights = [b - a for a, b in zip([0.0] + texts._target_cum, texts._target_cum)]
     by_lines = {t: len(ids) for t, ids in zip(texts.targets, texts._target_lines)}
     rare = min(texts.targets, key=by_lines.get)
