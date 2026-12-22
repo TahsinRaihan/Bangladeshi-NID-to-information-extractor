@@ -269,9 +269,12 @@ with open("data_gen/ben_dict.txt", "w", encoding="utf-8", newline="\n") as f:
 | No image path appears in two splits | Data leak |
 
 **`data_gen/check_coverage.py`.**
-- Every Bangla character appears **≥ 2,000 times** in the training labels.
-- Every conjunct that appears in the corpus appears **≥ 200 times**.
+- Every Bangla character (the 71 in `LABEL_CHARS`, `nid/bangla_text.py`) appears **≥ 2,000 times** in the training labels.
+- Every other label character (English digits, `: - / , . ( ) '`) appears **≥ 500 times**.
+- Every conjunct that is common in the corpus (**≥ 20 times** in `data/corpora`) appears **≥ 200 times**. One-off conjuncts from foreign names on Wikipedia are not required.
+- These minimums are for the full set (~400,000 lines). For the 50,000-line pilot, run with `--scaled` (minimums shrink in proportion).
 - If not, generate more coverage/hard lines and run again.
+- Labels may only contain `LABEL_CHARS` (what can be on a card). `build_dict.py` refuses anything else.
 
 **The CTC rule (why the cap is 70):**
 - The model makes about **image width ÷ 8** predictions per line. At width 640 that is **80**.
