@@ -46,7 +46,9 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from data_gen import degrade  # noqa: E402
 from data_gen.corpora.build_corpora import fake_dob, fake_issue_date, to_bn_digits  # noqa: E402
-from nid.bangla_text import HASANT, NUKTA, ZWJ, bn_to_ascii_digits, normalize, to_visual_order  # noqa: E402
+from nid.bangla_text import (  # noqa: E402
+    HASANT, ZWJ, bn_to_ascii_digits, conjuncts, has_only_label_chars, normalize, to_visual_order,
+)
 
 MAX_LABEL_LEN = 70
 CORPORA_DIR = REPO_ROOT / "data" / "corpora"
@@ -60,8 +62,7 @@ REFERENCE_DAY = date(2026, 12, 1)
 NAME_FIELD_LABELS = ["নাম: ", "পিতা: ", "মাতা: ", "স্বামী: ", "স্ত্রী: "]
 FIELD_LABEL_SHARE = 0.15
 
-_CONS = "[\u0995-\u09b9\u09dc\u09dd\u09df\u09f0\u09f1]"
-_CONJUNCT = re.compile(f"{_CONS}{NUKTA}?(?:{HASANT}{ZWJ}?{_CONS}{NUKTA}?)+")
+_CONS = "[\u0995-\u09b9\u09dc\u09dd\u09df]"
 _BANGLA_WORD = re.compile("[\u0980-\u09ff\u200d]+")
 
 # Hard features for the "hard cases" lines: (pattern, score per match).
@@ -75,6 +76,12 @@ HARD_FEATURES = [
     (re.compile("[\u09ac\u09b0\u09a1\u09dc\u09a2\u09dd\u09af\u09df\u0982\u0983]"), 0.5),  # ব/র ড/ড় ঢ/ঢ় য/য় ং/ঃ
 ]
 HARD_MIN_SCORE = 3.0
+
+# Targeted coverage lines: share of coverage lines, how strongly rare units are preferred
+# (weight = lines_with_unit ** -TARGET_POWER), and how many corpus lines a unit needs to be a target.
+TARGETED_SHARE = 0.5
+TARGET_POWER = 0.75
+TARGET_MIN_LINES = 5
 
 
 # ---------------------------------------------------------------- labels
@@ -121,12 +128,9 @@ def wrap_text(text: str, max_chars: int) -> list[str]:
 # ---------------------------------------------------------------- text
 
 def _read_lines(path: Path) -> list[str]:
+    """Normalized lines; lines with characters that can't be on a card are skipped."""
     with open(path, encoding="utf-8") as f:
-        return [s for s in (normalize(line) for line in f) if s]
-
-
-def conjuncts(text: str) -> list[str]:
-    return _CONJUNCT.findall(text)
+        return [s for s in (normalize(line) for line in f) if s and has_only_label_chars(s)]
 
 
 def coverage_units(text: str) -> set[str]:
@@ -156,6 +160,7 @@ class TextMaker:
         self.streets = _read_lines(streets) if streets.exists() else []
 
         self._general_cum = list(accumulate(coverage_weights(self.general)))
+        self._build_targets()
 
         words = {w for line in self.names + self.places + self.streets + self.general
                  for w in _BANGLA_WORD.findall(line)}
@@ -196,8 +201,36 @@ class TextMaker:
         text = to_bn_digits(f"{day.day:02d}{sep}{day.month:02d}{sep}{day.year}")
         return ("প্রদানের তারিখ: " + text) if rng.random() < 0.25 else text
 
+    def _build_targets(self) -> None:
+        """Index every corpus line by its coverage units; rarer units get a higher target weight."""
+        self._lines = self.general + self.names + self.places + self.streets + self.addresses
+        index: dict[str, list[int]] = {}
+        for i, line in enumerate(self._lines):
+            for u in coverage_units(line):
+                index.setdefault(u, []).append(i)
+        counts = Counter({u: len(ids) for u, ids in index.items()})
+        self.targets = sorted(u for u, n in counts.items() if n >= TARGET_MIN_LINES)
+        self._target_lines = [index[u] for u in self.targets]
+        self._target_cum = list(accumulate(counts[u] ** -TARGET_POWER for u in self.targets))
+
     def coverage(self, rng: random.Random) -> str:
-        """A general line chosen for rare conjuncts; half the time only a few words of it."""
+        """Text chosen for rare characters and conjuncts.
+
+        Half the time: a target unit is picked first (rarer = more often), then a corpus line
+        that has it, cut to a few words around it. Otherwise: a general line weighted by rarity.
+        """
+        if self.targets and rng.random() < TARGETED_SHARE:
+            k = rng.choices(range(len(self.targets)), cum_weights=self._target_cum)[0]
+            target = self.targets[k]
+            line = self._lines[rng.choice(self._target_lines[k])]
+            words = line.split(" ")
+            hits = [i for i, w in enumerate(words) if target in w]
+            if hits and len(words) > 3 and rng.random() < 0.7:
+                at = rng.choice(hits)
+                n = rng.randint(1, min(6, len(words)))
+                start = max(0, min(at - rng.randint(0, n - 1), len(words) - n))
+                line = " ".join(words[start:start + n])
+            return line
         line = rng.choices(self.general, cum_weights=self._general_cum)[0]
         words = line.split(" ")
         if rng.random() < 0.5 and len(words) > 3:
