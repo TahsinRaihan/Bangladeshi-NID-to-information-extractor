@@ -1,0 +1,150 @@
+"""Tests for data_gen/degrade.py (Bangla plan Step 5)."""
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+
+from data_gen import degrade as d  # noqa: E402
+
+EFFECTS = [d.low_resolution, d.blur, d.glare, d.jpeg, d.lighting, d.noise, d.fade]
+
+
+def text_strip(gray: bool = False) -> np.ndarray:
+    """A light strip with dark 'text' bars on it, like a rendered line."""
+    img = np.full((48, 320, 3), (243, 238, 220), np.uint8)
+    for x in range(20, 300, 24):
+        img[12:36, x:x + 12] = 25
+    return img[..., 0].copy() if gray else img
+
+
+def rng(seed: int = 0) -> np.random.Generator:
+    return np.random.default_rng(seed)
+
+
+@pytest.mark.parametrize("effect", EFFECTS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize("gray", [False, True], ids=["rgb", "gray"])
+def test_effect_keeps_shape_and_dtype(effect, gray):
+    img = text_strip(gray)
+    out = effect(img, rng=rng())
+    assert out.shape == img.shape
+    assert out.dtype == np.uint8
+
+
+@pytest.mark.parametrize("effect", EFFECTS, ids=lambda f: f.__name__)
+def test_same_seed_same_image(effect):
+    img = text_strip()
+    assert np.array_equal(effect(img, rng=rng(5)), effect(img, rng=rng(5)))
+
+
+@pytest.mark.parametrize("effect", EFFECTS, ids=lambda f: f.__name__)
+def test_effect_changes_image_and_leaves_input_alone(effect):
+    img = text_strip()
+    before = img.copy()
+    out = effect(img, rng=rng(1))
+    assert np.array_equal(img, before)
+    assert not np.array_equal(out, img)
+
+
+def test_bad_input_rejected():
+    with pytest.raises(ValueError):
+        d.blur(np.zeros((10, 10, 3), np.float32))
+    with pytest.raises(ValueError):
+        d.blur(np.zeros((10, 10, 4), np.uint8))
+
+
+def test_low_resolution_no_change_if_text_already_small():
+    img = text_strip()
+    out = d.low_resolution(img, (12, 20), text_px=10, rng=rng())
+    assert np.array_equal(out, img)
+
+
+def test_low_resolution_loses_detail():
+    img = text_strip()
+    out = d.low_resolution(img, (10, 10), text_px=40, rng=rng())
+    assert np.abs(out.astype(int) - img).mean() > 1
+
+
+def test_blur_keeps_average_brightness():
+    img = text_strip()
+    out = d.blur(img, rng=rng())
+    assert abs(out.mean() - img.mean()) < 3
+
+
+def test_glare_never_darkens():
+    img = text_strip()
+    out = d.glare(img, rng=rng())
+    assert (out.astype(int) >= img.astype(int) - 1).all()
+
+
+def test_fade_lightens_ink_keeps_paper():
+    img = np.zeros((10, 10, 3), np.uint8)
+    img[:, 5:] = 255
+    out = d.fade(img, ink=(0.6, 0.6), tint=(0, 0), rng=rng())
+    assert out[0, 0, 0] == round(255 * 0.4)
+    assert (out[:, 5:] == 255).all()
+
+
+def test_fade_tint_is_yellow():
+    img = np.full((10, 10, 3), 255, np.uint8)
+    r, g, b = d.fade(img, tint=(0.2, 0.2), rng=rng())[0, 0]
+    assert r > g > b
+
+
+def test_lighting_gamma_darkens():
+    img = np.full((10, 10, 3), 128, np.uint8)
+    out = d.lighting(img, brightness=(1, 1), shadow_prob=0, gamma=(2, 2), rng=rng())
+    assert out.mean() < 128
+
+
+def test_jpeg_quality_100_is_close():
+    img = text_strip()
+    out = d.jpeg(img, quality=(100, 100), rng=rng())
+    assert np.abs(out.astype(int) - img).mean() < 2
+
+
+def test_clean_level_is_unchanged():
+    img = text_strip()
+    assert d.damage_plan("clean", rng()) == []
+    assert np.array_equal(d.random_damage(img, "clean", rng=rng()), img)
+
+
+@pytest.mark.parametrize("level", ["light", "medium", "heavy"])
+def test_plan_count_and_order(level):
+    lo, hi = d.LEVELS[level]["count"]
+    r = rng()
+    for _ in range(200):
+        plan = d.damage_plan(level, r)
+        assert lo <= len(plan) <= hi
+        assert len(set(plan)) == len(plan)
+        assert plan == sorted(plan, key=d.EFFECT_ORDER.index)
+
+
+@pytest.mark.parametrize("level", ["light", "medium", "heavy"])
+def test_random_damage_works(level):
+    img = text_strip()
+    out = d.random_damage(img, level, rng=rng(2))
+    assert out.shape == img.shape and out.dtype == np.uint8
+    assert np.array_equal(out, d.random_damage(img, level, rng=rng(2)))
+
+
+def test_heavy_is_worse_than_light_on_average():
+    img = text_strip()
+    r = rng(4)
+    diff = {lv: np.mean([np.abs(d.random_damage(img, lv, rng=r).astype(int) - img).mean()
+                         for _ in range(40)])
+            for lv in ("light", "heavy")}
+    assert diff["heavy"] > diff["light"]
+
+
+def test_every_level_has_settings_for_every_effect():
+    for level, cfg in d.LEVELS.items():
+        if level != "clean":
+            assert set(cfg) - {"count"} == set(d.EFFECTS)
+
+
+def test_unknown_level_rejected():
+    with pytest.raises(ValueError):
+        d.random_damage(text_strip(), "extreme")
+    with pytest.raises(ValueError):
+        d.apply_effects(text_strip(), ["blur"], "clean")
