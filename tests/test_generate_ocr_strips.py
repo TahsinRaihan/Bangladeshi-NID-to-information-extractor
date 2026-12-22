@@ -260,3 +260,12 @@ def test_rare_targets_weigh_more(texts):
 def test_corpus_lines_with_non_card_chars_skipped(tmp_path):
     (tmp_path / "x.txt").write_text("ভালো\nতিনি বলেন \"হ্যাঁ\"\nআসামের ৰাজ্য\n", encoding="utf-8")
     assert g._read_lines(tmp_path / "x.txt") == ["ভালো"]
+
+
+def test_hard_lines_bring_rare_letters(texts, monkeypatch):
+    monkeypatch.setattr(g, "RARE_WORD_SHARE", 1.0)
+    texts.rare_words = {"\u0994": ["ঔষধ"], "\u098b": ["ঋণ"]}
+    rng = random.Random(8)
+    lines = [texts.hard(rng) for _ in range(40)]
+    assert all("ঔষধ" in line or "ঋণ" in line for line in lines)
+    assert any("ঔষধ" in line for line in lines) and any("ঋণ" in line for line in lines)
