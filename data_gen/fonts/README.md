@@ -9,7 +9,7 @@ Font files (`*.ttf`, `*.otf`) are **gitignored**. Put them in this folder locall
 | SolaimanLipi | Yes | Main candidate | TBD | | |
 | Kalpurush | Yes | Other | TBD | | |
 | Siyam Rupali | Yes | Other | TBD | | |
-| Noto Sans Bengali | Yes | Other | OFL (verify) | github.com/notofonts/notofonts.github.io | Renders correctly (2026-12-22, Claude check; needs Bangla reader). **No Latin or punctuation:** `/ : , - +` and `B` draw as boxes, so it can't draw address/date lines alone |
+| Noto Sans Bengali | Yes | Other | OFL (verify) | github.com/notofonts/notofonts.github.io | Renders correctly (2026-12-22, Claude check; needs Bangla reader). **No Latin letters, no ASCII digits, no punctuation** (`/ : , - . +` all draw as boxes), so it can only draw pure-Bangla lines; never address/date lines or English fields |
 | Nirmala UI (`C:\Windows\Fonts\Nirmala.ttc`) | Yes | Test only for now | Microsoft Windows font EULA: **legal must confirm** before using it for training images | Ships with Windows | Renders correctly, no missing characters on the test page (2026-12-22, needs Bangla reader) |
 | Noto Serif Bengali | Yes | Other | OFL (verify) | | |
 | Hind Siliguri | Yes | Other | OFL (verify) | | |
