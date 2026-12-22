@@ -17,6 +17,7 @@ albumentations==2.0.8     # the ORIGINAL MIT package, NOT albumentationsx (AGPL)
 rapidfuzz==4.0.1
 zstandard==0.26.0        # used by scripts/setup_fribidi.py (Windows only)
 pyarrow==27.0.0          # reads the Bangla Wikipedia parquet files (data_gen/corpora/build_corpora.py)
+bijoy-unicode==1.0.1     # Unicode -> Bijoy so text can be drawn in SutonnyMJ (data_gen/unicode_to_bijoy.py), MIT
 PyYAML==6.0.2
 
 # OpenCV: paddlex needs opencv-contrib-python, albumentations needs opencv-python-headless.
