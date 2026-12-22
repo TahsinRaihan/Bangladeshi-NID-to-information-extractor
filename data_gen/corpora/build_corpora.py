@@ -32,7 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from nid.bangla_text import (  # noqa: E402
-    ASCII_DIGITS, BANGLA_DIGITS, from_visual_order, normalize, to_visual_order,
+    ASCII_DIGITS, BANGLA_DIGITS, from_visual_order, has_only_label_chars, normalize, to_visual_order,
 )
 from nid.fields import BLOOD_GROUPS  # noqa: E402
 
@@ -467,8 +467,6 @@ def _default_places() -> Places:
 
 MAX_LINE = 70
 _SENTENCE_SPLIT = re.compile(r"[।॥!?\n]+")
-# Bangla block + space + simple punctuation. Lines with Latin letters or other symbols are skipped.
-_ALLOWED_LINE = re.compile(r"[\u0980-\u09ff ,;:'\"()/.%\-]+")
 _BN_LETTER = re.compile(r"[\u0985-\u09b9\u09ce\u09dc-\u09df]")
 
 
@@ -491,7 +489,7 @@ def line_chunks(sentence: str, max_len: int = MAX_LINE) -> list[str]:
 def good_general_line(line: str) -> bool:
     if not (8 <= len(line) <= MAX_LINE) or " " not in line:
         return False
-    if not _ALLOWED_LINE.fullmatch(line):
+    if not has_only_label_chars(line):  # only characters that can be on a card (see LABEL_CHARS)
         return False
     if len(_BN_LETTER.findall(line)) < 0.6 * len(line.replace(" ", "")):
         return False
@@ -532,7 +530,8 @@ def faruk_names(path: Path) -> list[str]:
     import csv
     with path.open(encoding="utf-8", newline="") as f:
         rows = list(csv.reader(f))
-    return list(dict.fromkeys(n for n in (normalize(r[0]) for r in rows[1:] if r) if n))
+    names = (normalize(r[0]) for r in rows[1:] if r)
+    return list(dict.fromkeys(n for n in names if n and has_only_label_chars(n)))
 
 
 def _write_lines(path: Path, lines: list[str]) -> None:
