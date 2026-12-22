@@ -160,7 +160,7 @@ For each line, the generator does five things.
 - In 10% of lines, cut 1–3 px into the text on one side.
 - Rotation ±3°, slight shear.
 
-**4. Damage.** About 20% stay clean. The rest get 1–4 of these, most important first:
+**4. Damage.** About 10% stay clean; the rest are light (1–3 effects), medium (3–4) or heavy (4–6). Exact settings and the mix are in `data_gen/degrade.py` (`LEVELS`, `LEVEL_MIX`); a line that ends up unreadable is redone one level lighter. The effects, most important first:
 
 | Damage | Setting |
 |---|---|
@@ -172,7 +172,7 @@ For each line, the generator does five things.
 | Noise | Gaussian / sensor noise |
 | Fading | Lower ink contrast, yellow tint (old cards) |
 
-**5. Save** the image as `data/ocr/synth/images/<id>.jpg` and write one label line (format in Step 8).
+**5. Save** the image as `data/ocr/synth/images/<split>_<id>.jpg` and write one label line (format in Step 8) to **two** label files for the same images: `synth_<split>.txt` (Unicode order) and `synth_<split>_visual.txt` (visual order), so the Stage 1 pilot compares both on identical images.
 
 **How many:**
 - Pilot: **50,000**.
@@ -204,9 +204,9 @@ raw text → normalize() → to_visual_order() [only if Stage 1 picks it] → wr
 
 **Label file format:** one line per image, path and text separated by **one TAB**:
 ```
-images/000001.jpg	মোছাঃ ফাতেমা বেগম
-images/000002.jpg	বাসা/হোল্ডিং: ৩/১, গ্রাম/রাস্তা: শাহজাহান রোড,
-images/000003.jpg	১৯/০৩/২০২২
+synth/images/pilot_000001.jpg	মোছাঃ ফাতেমা বেগম
+synth/images/pilot_000002.jpg	বাসা/হোল্ডিং: ৩/১, গ্রাম/রাস্তা: শাহজাহান রোড,
+synth/images/pilot_000003.jpg	১৯/০৩/২০২২
 ```
 (If visual order is used, the label text is stored in visual order.)
 
@@ -223,7 +223,7 @@ Rules:
 **Folder layout:**
 ```text
 data/ocr/
-├── synth/        images/  synth_train.txt  synth_val.txt  synth_pilot.txt
+├── synth/        images/  synth_<split>.txt  synth_<split>_visual.txt  synth_<split>.meta.tsv  (split: pilot, train, val, smoke)
 ├── yolo_crops/   images/  yolo_train.txt
 ├── real/         images/  real_train.txt  real_val.txt  real_test.txt
 └── hard/         images/  hard_train.txt          (Stage 4)
