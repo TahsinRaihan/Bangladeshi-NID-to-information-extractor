@@ -151,3 +151,26 @@ def test_normalize_idempotent_on_seed_lines():
     for line in seed_lines():
         once = bt.normalize(line)
         assert bt.normalize(once) == once
+
+
+def test_normalize_removes_direction_marks():
+    assert bt.normalize("\u200fরহিম\u200e \u202bকরিম\u202c\u2067") == "রহিম করিম"
+
+
+def test_label_chars():
+    # 11 vowels + 36 consonants + 14 signs + 10 digits
+    assert len(bt.BANGLA_LABEL_CHARS) == len(set(bt.BANGLA_LABEL_CHARS)) == 71
+    assert bt.has_only_label_chars(bt.normalize("মোছাঃ মনোয়ারা বেগম, বাসা/হোল্ডিং: ৩/১ (পূর্ব)"))
+    assert bt.has_only_label_chars(bt.normalize("র্\u200dযাব"))
+    for bad in ["ৰ", "ৱ", "ঌ", "%", ";", '"', "\u09f7", "A"]:
+        assert not bt.has_only_label_chars("ক" + bad)
+
+
+def test_label_chars_use_one_char_nukta_letters():
+    assert "\u09df" in bt.LABEL_CHARS and "\u09bc" not in bt.LABEL_CHARS
+
+
+def test_conjuncts():
+    assert bt.conjuncts("লক্ষ্মী স্টেশন") == ["ক্ষ্ম", "স্ট"]
+    assert bt.conjuncts("কলম") == []
+    assert bt.conjuncts(bt.normalize("র্\u200dযাব")) == ["র্\u200dয"]
