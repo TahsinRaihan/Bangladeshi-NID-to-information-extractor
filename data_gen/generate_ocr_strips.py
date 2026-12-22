@@ -29,8 +29,10 @@ enable_bangla_shaping()  # must run before PIL.ImageFont is imported
 
 import argparse  # noqa: E402
 import math  # noqa: E402
+import os  # noqa: E402
 import random  # noqa: E402
 import re  # noqa: E402
+import time  # noqa: E402
 from collections import Counter  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
 from datetime import date  # noqa: E402
@@ -487,8 +489,115 @@ class StripMaker:
         return Sample(damaged, text, kind, font.name, size, level, effects)
 
 
+# ---------------------------------------------------------------- writing
+
+OUT_DIR = REPO_ROOT / "data" / "ocr" / "synth"
+DATA_DIR = REPO_ROOT / "data" / "ocr"  # label paths are relative to this (data_dir in the config)
+DEFAULT_SEEDS = {"pilot": 0, "train": 1, "val": 1000, "hard": 2000, "smoke": 3000}
+JPEG_QUALITY = 95  # the damage step already adds the phone's JPEG; this one should add little
+META_HEADER = "path\tkind\tfont\tsize\tlevel\teffects\n"
+
+
+def write_label_line(f, rel_path: str, label: str) -> None:
+    """f must be opened with encoding='utf-8', newline='\\n'."""
+    if "\t" in label or "\n" in label or "\r" in label:
+        raise ValueError(f"label contains TAB/newline: {rel_path}")
+    f.write(f"{rel_path}\t{label}\n")
+
+
+_worker: dict = {}
+
+
+def _init_worker(corpora: Path, fonts_dir: Path, main_fonts: tuple[str, ...],
+                 backgrounds: tuple[Path, ...], images_dir: Path) -> None:
+    _worker["maker"] = StripMaker(TextMaker(corpora), find_fonts(fonts_dir, main_fonts), backgrounds)
+    _worker["images_dir"] = images_dir
+
+
+def _make_one(job: tuple[int, int, str]) -> tuple[str, str, str]:
+    """Make and save one image. Returns (file name, text, meta columns)."""
+    seed, index, split = job
+    s = _worker["maker"].make(seed, index)
+    name = f"{split}_{index:06d}.jpg"
+    Image.fromarray(s.image).save(_worker["images_dir"] / name, quality=JPEG_QUALITY)
+    meta = f"{s.kind}\t{s.font}\t{s.size}\t{s.level}\t{'+'.join(s.effects) or '-'}"
+    return name, s.text, meta
+
+
+def generate(split: str, count: int, seed: int, out_dir: Path = OUT_DIR, data_dir: Path = DATA_DIR,
+             corpora: Path = CORPORA_DIR, fonts_dir: Path = FONTS_DIR,
+             main_fonts: tuple[str, ...] = MAIN_FONTS, backgrounds: tuple[Path, ...] = (),
+             workers: int = 1, overwrite: bool = False) -> list[Path]:
+    """Make `count` lines; write images and the label + meta files. Returns the label files."""
+    images_dir = out_dir / "images"
+    labels = out_dir / f"synth_{split}.txt"
+    visual = out_dir / f"synth_{split}_visual.txt"
+    meta = out_dir / f"synth_{split}.meta.tsv"
+    if labels.exists() and not overwrite:
+        raise SystemExit(f"{labels} exists; pass --overwrite to replace it")
+    images_dir.mkdir(parents=True, exist_ok=True)
+    prefix = images_dir.resolve().relative_to(data_dir.resolve()).as_posix()
+
+    init = (corpora, fonts_dir, main_fonts, backgrounds, images_dir)
+    jobs = [(seed, i, split) for i in range(count)]
+    if workers > 1:
+        from multiprocessing import Pool
+        pool = Pool(workers, initializer=_init_worker, initargs=init)
+        results = pool.imap(_make_one, jobs, chunksize=32)
+    else:
+        pool = None
+        _init_worker(*init)
+        results = map(_make_one, jobs)
+
+    try:
+        with open(labels, "w", encoding="utf-8", newline="\n") as f_u, \
+             open(visual, "w", encoding="utf-8", newline="\n") as f_v, \
+             open(meta, "w", encoding="utf-8", newline="\n") as f_m:
+            f_m.write(META_HEADER)
+            for n, (name, text, columns) in enumerate(results, 1):
+                rel = f"{prefix}/{name}"
+                uni, vis = label_forms(text)
+                write_label_line(f_u, rel, uni)
+                write_label_line(f_v, rel, vis)
+                f_m.write(f"{rel}\t{columns}\n")
+                if n % 5000 == 0:
+                    print(f"  {n:,} / {count:,}", flush=True)
+    finally:
+        if pool is not None:
+            pool.close()
+            pool.join()
+    return [labels, visual]
+
+
 def main() -> None:
-    raise NotImplementedError("Bangla plan Step 6")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--split", choices=list(DEFAULT_SEEDS), default="pilot")
+    parser.add_argument("--count", type=int, default=50000)
+    parser.add_argument("--seed", type=int, help="default: a fixed seed per split (val differs from train)")
+    parser.add_argument("--out", type=Path, default=OUT_DIR)
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR, help="label paths are relative to this")
+    parser.add_argument("--corpora", type=Path, default=CORPORA_DIR)
+    parser.add_argument("--fonts-dir", type=Path, default=FONTS_DIR)
+    parser.add_argument("--main-fonts", nargs="+", default=list(MAIN_FONTS), help="font file names without extension")
+    parser.add_argument("--backgrounds", type=Path,
+                        help="folder of real card template images (office machine only), used for half the lines")
+    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    parser.add_argument("--overwrite", action="store_true")
+    args = parser.parse_args()
+
+    seed = DEFAULT_SEEDS[args.split] if args.seed is None else args.seed
+    backgrounds = ()
+    if args.backgrounds:
+        backgrounds = tuple(sorted(p for p in args.backgrounds.glob("*")
+                                   if p.suffix.lower() in (".png", ".jpg", ".jpeg")))
+        if not backgrounds:
+            raise SystemExit(f"no images in {args.backgrounds}")
+
+    start = time.time()
+    print(f"Making {args.count:,} '{args.split}' lines, seed {seed}, {args.workers} workers")
+    files = generate(args.split, args.count, seed, args.out, args.data_dir, args.corpora, args.fonts_dir,
+                     tuple(args.main_fonts), backgrounds, args.workers, args.overwrite)
+    print(f"Done in {time.time() - start:.0f} s. Labels: {', '.join(str(f) for f in files)}")
 
 
 if __name__ == "__main__":
