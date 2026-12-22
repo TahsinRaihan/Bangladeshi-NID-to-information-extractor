@@ -19,6 +19,6 @@ The final "main fonts" (70% of lines) are the 2–3 closest to real card print, 
 
 **Rendering check (before generating anything):**
 - `PIL.features.check("raqm")` must be `True`. On Windows, run `python scripts/setup_fribidi.py` once, and call `data_gen.text_render.enable_bangla_shaping()` before importing `PIL.ImageFont`.
-- Render the test page in every font: `python -m data_gen.render_test_page` → `data/samples/render_test_page.png`. It includes the conjunct list ক্ষ জ্ঞ ন্ত স্ট ক্ষ্ম ন্ত্র র্কি ক্যা প্র কো কৌ মোছাঃ ড় য় ৎ, and lists in red any characters a font is missing.
+- Render the test pages: `python -m data_gen.render_test_page` → one image per font in `data/samples/render_test/`. Part A checks letters (alphabet, conjuncts, phalas, normalization pairs, punctuation, A–Z); Part B shows card-like lines. Missing characters are listed in red at the top. `00_no_shaping.png` shows what broken Bangla looks like, for comparison.
 - A Bangla reader must approve the page for every font we keep.
 - A font with missing characters can only draw lines that don't use them. The generator must check this per line.
