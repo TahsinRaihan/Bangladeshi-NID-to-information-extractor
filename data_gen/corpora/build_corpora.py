@@ -19,7 +19,9 @@ All text is passed through nid.bangla_text.normalize().
 from __future__ import annotations
 
 import argparse
+import json
 import random
+import re
 import sys
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -29,7 +31,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from nid.bangla_text import ASCII_DIGITS, BANGLA_DIGITS, normalize  # noqa: E402
+from nid.bangla_text import (  # noqa: E402
+    ASCII_DIGITS, BANGLA_DIGITS, from_visual_order, normalize, to_visual_order,
+)
 from nid.fields import BLOOD_GROUPS  # noqa: E402
 
 NAME_PARTS_FILE = Path(__file__).resolve().parent / "name_parts.tsv"
@@ -459,11 +463,143 @@ def _default_places() -> Places:
     return _places_cache
 
 
+# ---------------------------------------------------------------- general text (Bangla Wikipedia)
+
+MAX_LINE = 70
+_SENTENCE_SPLIT = re.compile(r"[।॥!?\n]+")
+# Bangla block + space + simple punctuation. Lines with Latin letters or other symbols are skipped.
+_ALLOWED_LINE = re.compile(r"[\u0980-\u09ff ,;:'\"()/.%\-]+")
+_BN_LETTER = re.compile(r"[\u0985-\u09b9\u09ce\u09dc-\u09df]")
+
+
+def line_chunks(sentence: str, max_len: int = MAX_LINE) -> list[str]:
+    """Cut a sentence into pieces of whole words, each at most max_len characters."""
+    out, cur = [], ""
+    for word in sentence.split():
+        if len(word) > max_len:
+            continue
+        if cur and len(cur) + 1 + len(word) > max_len:
+            out.append(cur)
+            cur = word
+        else:
+            cur = f"{cur} {word}" if cur else word
+    if cur:
+        out.append(cur)
+    return out
+
+
+def good_general_line(line: str) -> bool:
+    if not (8 <= len(line) <= MAX_LINE) or " " not in line:
+        return False
+    if not _ALLOWED_LINE.fullmatch(line):
+        return False
+    if len(_BN_LETTER.findall(line)) < 0.6 * len(line.replace(" ", "")):
+        return False
+    return from_visual_order(to_visual_order(line)) == line
+
+
+def general_lines(parquet_files: list[Path], n: int, rng: random.Random) -> tuple[list[str], dict]:
+    """Random sample (reservoir) of n unique clean lines from all of Bangla Wikipedia."""
+    import pyarrow.parquet as pq
+    k = int(n * 1.15)  # extra room for duplicates
+    reservoir: list[str] = []
+    stats = {"articles": 0, "candidates": 0, "rejected": 0}
+    for path in parquet_files:
+        for batch in pq.ParquetFile(path).iter_batches(columns=["text"], batch_size=1000):
+            for text in batch.column(0).to_pylist():
+                stats["articles"] += 1
+                for sentence in _SENTENCE_SPLIT.split(text):
+                    for line in line_chunks(normalize(sentence)):
+                        if not good_general_line(line):
+                            stats["rejected"] += 1
+                            continue
+                        stats["candidates"] += 1
+                        if len(reservoir) < k:
+                            reservoir.append(line)
+                        else:
+                            j = rng.randrange(stats["candidates"])
+                            if j < k:
+                                reservoir[j] = line
+    unique = list(dict.fromkeys(reservoir))
+    rng.shuffle(unique)
+    return unique[:n], stats
+
+
+# ---------------------------------------------------------------- build
+
+def faruk_names(path: Path) -> list[str]:
+    """Rows of the faruk list kept AS-IS (only normalized), never mixed with other parts."""
+    import csv
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+    return list(dict.fromkeys(n for n in (normalize(r[0]) for r in rows[1:] if r) if n))
+
+
+def _write_lines(path: Path, lines: list[str]) -> None:
+    path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
+    print(f"  {path.name}: {len(lines):,} lines")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default="data/corpora")
-    parser.parse_args()
-    raise NotImplementedError("Laptop prep Step 3: build")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--names", type=int, default=25_000, help="generated names (faruk rows are added on top)")
+    parser.add_argument("--streets", type=int, default=6_000)
+    parser.add_argument("--addresses", type=int, default=20_000)
+    parser.add_argument("--general", type=int, default=60_000)
+    parser.add_argument("--skip-wiki", action="store_true", help="skip the 345 MB Wikipedia download")
+    args = parser.parse_args()
+
+    out = Path(args.out)
+    raw = out / "raw"
+    rng = random.Random(args.seed)
+
+    print("Downloading sources (pinned versions)")
+    manifest = download_all(raw, with_wiki=not args.skip_wiki)
+    (raw / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    print("Writing corpora")
+    maker = NameMaker()
+    global _default_name_maker
+    _default_name_maker = maker
+
+    pairs: dict[str, str] = {}
+    for _ in range(args.names * 20):
+        if len(pairs) >= args.names:
+            break
+        bn, en = maker.make(rng=rng)
+        pairs.setdefault(bn, en)
+    faruk = faruk_names(raw / "bengali-names.csv")
+    _write_lines(out / "names_bn.txt", list(dict.fromkeys(list(pairs) + faruk)))
+    _write_lines(out / "names_bn_en.tsv", [f"{bn}\t{en}" for bn, en in pairs.items()])
+    _write_lines(out / "prefixes_bn.txt", list(dict.fromkeys(p.bn for p in maker.parts if p.role == "prefix")))
+
+    places = Places.load(raw / "geocode")
+    _write_lines(out / "places_bn.txt", places.all_names_bn())
+    header = "division_bn,district_bn,upazila_bn,post_office_bn,post_code,division_en,district_en,upazila_en,post_office_en"
+    _write_lines(out / "places_bbs.csv", [header] + [",".join(r) for r in places.bbs_rows()])
+
+    streets: dict[str, None] = {}
+    upazila_ids = list(places.upazilas)
+    for _ in range(args.streets * 20):
+        if len(streets) >= args.streets:
+            break
+        s = fake_road(places, rng) if rng.random() < 0.4 else fake_village(places, rng.choice(upazila_ids), rng)
+        streets[normalize(s)] = None
+    _write_lines(out / "streets_bn.txt", list(streets))
+
+    addresses = list(dict.fromkeys(fake_address_bn(places, rng) for _ in range(args.addresses)))
+    _write_lines(out / "addresses_bn.txt", addresses)
+
+    if not args.skip_wiki:
+        print("Reading Bangla Wikipedia (takes a few minutes)")
+        files = [raw / "wiki_bn" / name for name in WIKI_FILES]
+        lines, stats = general_lines(files, args.general, rng)
+        _write_lines(out / "general_bn.txt", lines)
+        print(f"  articles {stats['articles']:,}, usable lines {stats['candidates']:,}, "
+              f"skipped {stats['rejected']:,}")
+    print("Done.")
 
 
 if __name__ == "__main__":
