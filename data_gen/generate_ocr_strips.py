@@ -408,6 +408,32 @@ def ink_color(rng: np.random.Generator) -> np.ndarray:
     return np.clip(rng.uniform(15, 70) + rng.uniform(-12, 12, 3), 0, 255).astype(np.float32)
 
 
+LIGHTER = {"heavy": "medium", "medium": "light", "light": "clean"}
+MIN_CONTRAST = 25      # gray levels between paper and ink
+MIN_READABLE_SHARE = 0.9
+
+
+def readable(img: np.ndarray, mask: np.ndarray, size: int) -> bool:
+    """True if the ink still stands out from the paper along (nearly) the whole line.
+
+    The line is split into pieces about one text-height wide. In each piece that has ink,
+    paper (median of non-ink pixels) minus ink (median of ink pixels) must be >= MIN_CONTRAST,
+    in at least 90% of the pieces. A local glare spot or deep shadow over a word fails it.
+    Light text on a dark background counts too (absolute difference).
+    """
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    ink, paper = mask > 160, mask < 10
+    pieces = good = 0
+    for x in range(0, mask.shape[1], max(8, size)):
+        i, p = ink[:, x:x + size], paper[:, x:x + size]
+        if i.sum() < 5 or p.sum() < 5:
+            continue
+        g = gray[:, x:x + size]
+        pieces += 1
+        good += abs(float(np.median(g[p])) - float(np.median(g[i]))) >= MIN_CONTRAST
+    return pieces == 0 or good >= MIN_READABLE_SHARE * pieces
+
+
 @dataclass
 class Sample:
     image: np.ndarray
@@ -452,9 +478,13 @@ class StripMaker:
         img = np.clip(np.rint(bg * (1 - alpha) + ink_color(nrng) * alpha), 0, 255).astype(np.uint8)
 
         level = degrade.pick_level(nrng, self.level_mix)
-        effects = degrade.damage_plan(level, nrng)
-        img = degrade.apply_effects(img, effects, level, text_px=size, rng=nrng)
-        return Sample(img, text, kind, font.name, size, level, effects)
+        while True:
+            effects = degrade.damage_plan(level, nrng)
+            damaged = degrade.apply_effects(img, effects, level, text_px=size, rng=nrng)
+            if level == "clean" or readable(damaged, mask, size):
+                break
+            level = LIGHTER[level]  # too damaged to read: try again, one level lighter
+        return Sample(damaged, text, kind, font.name, size, level, effects)
 
 
 def main() -> None:
