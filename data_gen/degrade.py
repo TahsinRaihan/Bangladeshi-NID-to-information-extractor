@@ -277,57 +277,82 @@ def perspective_scene(card: np.ndarray, background: np.ndarray) -> tuple[np.ndar
 
 
 EFFECTS = {
-    "fade": fade, "lighting": lighting, "glare": glare, "blur": blur,
-    "low_resolution": low_resolution, "noise": noise, "jpeg": jpeg,
+    "fade": fade, "scratches": scratches, "lighting": lighting, "glare": glare,
+    "color_cast": color_cast, "blur": blur, "low_resolution": low_resolution,
+    "noise": noise, "sharpen": sharpen, "jpeg": jpeg,
 }
 
-# Order they are applied in: the card first (fade), then the room (light, glare),
-# then the camera (blur, resolution, sensor noise), then saving the file (JPEG).
+# Order they are applied in: the card first (fade, scratches), then the room (light, glare,
+# light color), then the camera (blur, resolution, sensor noise, phone sharpening),
+# then saving the file (JPEG).
 EFFECT_ORDER = list(EFFECTS)
 
 # How often each effect is picked (the most important ones for text lines are higher).
 EFFECT_WEIGHTS = {
-    "fade": 1, "lighting": 2, "glare": 2, "blur": 3,
-    "low_resolution": 3, "noise": 2, "jpeg": 3,
+    "fade": 1, "scratches": 1, "lighting": 2, "glare": 2, "color_cast": 2,
+    "blur": 3, "low_resolution": 3, "noise": 2, "sharpen": 1, "jpeg": 3,
 }
 
-# How many effects per level (min, max), and how strong each one is.
+# Per level: how many effects (min, max), which effects are always used, and how strong
+# each one is. Every photo sent from a phone is compressed, so medium and heavy always
+# get JPEG; heavy is also always low resolution.
 LEVELS: dict[str, dict] = {
-    "clean": {"count": (0, 0)},
+    "clean": {"count": (0, 0), "always": []},
     "light": {
-        "count": (1, 2),
-        "fade": {"ink": (0.75, 0.95), "tint": (0.0, 0.08)},
-        "lighting": {"brightness": (0.8, 1.1), "shadow_prob": 0.3,
-                     "shadow_strength": (0.75, 0.9), "gamma": (1.0, 1.3)},
-        "glare": {"haze": (0.03, 0.15), "spots": (0, 1), "spot_strength": (0.2, 0.5)},
-        "blur": {"motion_kernel": (3, 5), "defocus_radius": (1.0, 1.5)},
-        "low_resolution": {"text_height_px": (16, 24)},
-        "noise": {"sigma": (2, 6)},
-        "jpeg": {"quality": (60, 95)},
+        "count": (1, 3), "always": [],
+        "fade": {"ink": (0.7, 0.95), "tint": (0.0, 0.1)},
+        "scratches": {"lines": (0, 2), "smudges": (0, 1), "strength": (0.1, 0.25)},
+        "lighting": {"brightness": (0.75, 1.1), "shadow_prob": 0.3,
+                     "shadow_strength": (0.7, 0.9), "gamma": (1.0, 1.4)},
+        "glare": {"haze": (0.05, 0.18), "spots": (0, 1), "spot_strength": (0.25, 0.55)},
+        "color_cast": {"strength": (0.02, 0.08)},
+        "blur": {"motion_kernel": (3, 5), "defocus_radius": (1.0, 1.8)},
+        "low_resolution": {"text_height_px": (14, 22)},
+        "noise": {"sigma": (3, 8)},
+        "sharpen": {"amount": (0.3, 0.8), "radius": (0.8, 1.5)},
+        "jpeg": {"quality": (50, 90)},
     },
     "medium": {
-        "count": (2, 3),
-        "fade": {"ink": (0.6, 0.9), "tint": (0.0, 0.12)},
-        "lighting": {"brightness": (0.65, 1.1), "shadow_prob": 0.5,
-                     "shadow_strength": (0.6, 0.85), "gamma": (1.0, 1.6)},
-        "glare": {"haze": (0.05, 0.25), "spots": (0, 2), "spot_strength": (0.3, 0.7)},
-        "blur": {"motion_kernel": (3, 7), "defocus_radius": (1.0, 2.2)},
-        "low_resolution": {"text_height_px": (13, 20)},
-        "noise": {"sigma": (3, 10)},
-        "jpeg": {"quality": (40, 85)},
+        "count": (3, 4), "always": ["jpeg"],
+        "fade": {"ink": (0.55, 0.85), "tint": (0.0, 0.15)},
+        "scratches": {"lines": (1, 3), "smudges": (0, 1), "strength": (0.15, 0.35)},
+        "lighting": {"brightness": (0.55, 1.1), "shadow_prob": 0.5,
+                     "shadow_strength": (0.55, 0.85), "gamma": (1.0, 1.7)},
+        "glare": {"haze": (0.08, 0.28), "spots": (0, 2), "spot_strength": (0.35, 0.75)},
+        "color_cast": {"strength": (0.05, 0.14)},
+        "blur": {"motion_kernel": (3, 7), "defocus_radius": (1.2, 2.5)},
+        "low_resolution": {"text_height_px": (11, 17)},
+        "noise": {"sigma": (5, 14)},
+        "sharpen": {"amount": (0.5, 1.2), "radius": (0.8, 1.8)},
+        "jpeg": {"quality": (30, 70)},
     },
     "heavy": {
-        "count": (3, 4),
-        "fade": {"ink": (0.45, 0.8), "tint": (0.05, 0.2)},
-        "lighting": {"brightness": (0.5, 1.1), "shadow_prob": 0.7,
-                     "shadow_strength": (0.5, 0.75), "gamma": (1.2, 2.0)},
-        "glare": {"haze": (0.1, 0.35), "spots": (1, 3), "spot_strength": (0.4, 0.85)},
-        "blur": {"motion_kernel": (5, 9), "defocus_radius": (1.5, 3.0)},
-        "low_resolution": {"text_height_px": (10, 16)},
-        "noise": {"sigma": (6, 16)},
-        "jpeg": {"quality": (25, 60)},
+        "count": (4, 6), "always": ["low_resolution", "jpeg"],
+        "fade": {"ink": (0.4, 0.75), "tint": (0.05, 0.22)},
+        "scratches": {"lines": (2, 6), "smudges": (0, 2), "strength": (0.2, 0.45)},
+        "lighting": {"brightness": (0.4, 1.1), "shadow_prob": 0.7,
+                     "shadow_strength": (0.45, 0.75), "gamma": (1.2, 2.2)},
+        "glare": {"haze": (0.15, 0.4), "spots": (1, 3), "spot_strength": (0.5, 0.9)},
+        "color_cast": {"strength": (0.1, 0.22)},
+        "blur": {"motion_kernel": (5, 11), "defocus_radius": (2.0, 3.5)},
+        "low_resolution": {"text_height_px": (9, 14)},
+        "noise": {"sigma": (10, 24)},
+        "sharpen": {"amount": (0.8, 1.8), "radius": (1.0, 2.2)},
+        "jpeg": {"quality": (15, 45)},
     },
 }
+
+# Default share of each level in generated data (the generator can change it).
+LEVEL_MIX = {"clean": 0.10, "light": 0.25, "medium": 0.40, "heavy": 0.25}
+
+
+def pick_level(rng: np.random.Generator | None = None, mix: dict[str, float] | None = None) -> str:
+    """Pick a damage level using LEVEL_MIX (or the given mix)."""
+    rng = _rng(rng)
+    mix = mix or LEVEL_MIX
+    names = list(mix)
+    p = np.array([mix[n] for n in names], np.float64)
+    return str(rng.choice(names, p=p / p.sum()))
 
 
 def damage_plan(level: str, rng: np.random.Generator | None = None) -> list[str]:
@@ -336,11 +361,12 @@ def damage_plan(level: str, rng: np.random.Generator | None = None) -> list[str]
         raise ValueError(f"unknown level {level!r}; use one of {list(LEVELS)}")
     rng = _rng(rng)
     lo, hi = LEVELS[level]["count"]
-    n = int(rng.integers(lo, hi + 1))
-    if n == 0:
-        return []
-    weights = np.array([EFFECT_WEIGHTS[name] for name in EFFECT_ORDER], np.float64)
-    picked = set(rng.choice(EFFECT_ORDER, size=n, replace=False, p=weights / weights.sum()))
+    picked = set(LEVELS[level]["always"])
+    extra = int(rng.integers(lo, hi + 1)) - len(picked)
+    others = [name for name in EFFECT_ORDER if name not in picked]
+    if extra > 0:
+        weights = np.array([EFFECT_WEIGHTS[name] for name in others], np.float64)
+        picked |= set(rng.choice(others, size=extra, replace=False, p=weights / weights.sum()))
     return [name for name in EFFECT_ORDER if name in picked]
 
 
@@ -365,7 +391,8 @@ def random_damage(img: np.ndarray, level: str, *, text_px: int | None = None,
                   rng: np.random.Generator | None = None) -> np.ndarray:
     """Apply a random mix. level: 'clean' | 'light' | 'medium' | 'heavy'.
 
-    clean: no change. light: 1-2 effects. medium: 2-3. heavy: 3-4, stronger.
+    clean: no change. light: 1-3 weak effects. medium: 3-4 (always JPEG).
+    heavy: 4-6 strong (always low resolution + JPEG). See LEVELS.
     text_px: text height in the image (used by low_resolution and blur; see there).
     """
     rng = _rng(rng)
