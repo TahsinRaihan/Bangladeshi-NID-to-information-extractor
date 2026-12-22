@@ -4,7 +4,8 @@ Training must not start unless this passes. Checks:
   - every label character is in the dictionary (space allowed)
   - label length <= max_text_length (70)
   - no empty labels; exactly one TAB per line; no path twice in one file
-  - every label is in the standard form: normalize() leaves it unchanged
+  - every label is in the standard form: normalize() leaves it unchanged, and (Unicode-order
+    files) no word starts with a vowel sign, which would mean a visual-order label
     (visual-order files: checked after from_visual_order, and the round trip must be exact)
   - image exists, opens, height >= 10 px
   - no BOM, no "\\r" anywhere (label files and dictionary)
@@ -23,6 +24,7 @@ Exit code 0 = pass, 1 = errors found.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -36,6 +38,9 @@ if str(REPO_ROOT) not in sys.path:
 from nid.bangla_text import from_visual_order, normalize, to_visual_order  # noqa: E402
 
 MAX_LEN = 70
+# A vowel sign (or ্ ং ঃ ঁ) at the start of a word has no letter to belong to. In a Unicode-order
+# file this usually means a visual-order label was put in the wrong file.
+_SIGN_STARTS_WORD = re.compile("(?:^|(?<=[ /,:(-]))[\u0981-\u0983\u09be-\u09cd\u09d7]")
 MIN_HEIGHT = 10
 BOM = b"\xef\xbb\xbf"
 
@@ -107,6 +112,8 @@ def check_file(label_file: Path, data_dir: Path, dict_chars: set[str], max_len: 
         if unknown:
             errors.append(f"{where}: not in dictionary: {' '.join(repr(c) for c in unknown)}")
         text = from_visual_order(label) if visual else label
+        if not visual and _SIGN_STARTS_WORD.search(label):
+            errors.append(f"{where}: a word starts with a vowel sign (visual-order label?): {label!r}")
         if normalize(text) != text:
             errors.append(f"{where}: label is not normalized: {label!r}")
         elif visual and to_visual_order(text) != label:
