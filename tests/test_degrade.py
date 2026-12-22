@@ -7,7 +7,8 @@ cv2 = pytest.importorskip("cv2")
 
 from data_gen import degrade as d  # noqa: E402
 
-EFFECTS = [d.low_resolution, d.blur, d.glare, d.jpeg, d.lighting, d.noise, d.fade]
+EFFECTS = [d.low_resolution, d.blur, d.glare, d.jpeg, d.lighting, d.noise, d.fade,
+           d.color_cast, d.sharpen, d.scratches]
 
 
 def text_strip(gray: bool = False) -> np.ndarray:
@@ -140,7 +141,7 @@ def test_heavy_is_worse_than_light_on_average():
 def test_every_level_has_settings_for_every_effect():
     for level, cfg in d.LEVELS.items():
         if level != "clean":
-            assert set(cfg) - {"count"} == set(d.EFFECTS)
+            assert set(cfg) - {"count", "always"} == set(d.EFFECTS)
 
 
 def test_unknown_level_rejected():
@@ -155,3 +156,29 @@ def test_blur_scales_with_text_height():
     small = d.blur(img, (5, 5), (2, 2), text_px=16, rng=rng(3))
     large = d.blur(img, (5, 5), (2, 2), text_px=64, rng=rng(3))
     assert np.abs(large.astype(int) - img).mean() > np.abs(small.astype(int) - img).mean()
+
+
+@pytest.mark.parametrize("level", ["clean", "light", "medium", "heavy"])
+def test_always_effects_are_in_every_plan(level):
+    r = rng()
+    for _ in range(100):
+        assert set(d.LEVELS[level]["always"]) <= set(d.damage_plan(level, r))
+
+
+def test_pick_level_follows_mix():
+    r = rng()
+    picks = [d.pick_level(r) for _ in range(4000)]
+    for level, share in d.LEVEL_MIX.items():
+        assert abs(picks.count(level) / 4000 - share) < 0.03
+    assert d.pick_level(r, {"heavy": 1.0}) == "heavy"
+
+
+def test_color_cast_gray_unchanged():
+    img = text_strip(gray=True)
+    assert np.array_equal(d.color_cast(img, rng=rng()), img)
+
+
+def test_sharpen_adds_halo():
+    img = text_strip()
+    out = d.sharpen(img, amount=(1.5, 1.5), rng=rng())
+    assert out.max() >= img.max() and out.min() <= img.min()
