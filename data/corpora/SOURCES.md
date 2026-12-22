@@ -15,3 +15,4 @@ The list files themselves are not committed. Only this record is.
 | `places_bn.txt` | Division, district, upazila/thana, union, post office + post code | full official list | BBS geocode data | | | Also used at runtime (see `nid/resources/README.md`) |
 | `streets_bn.txt` | Village / road / house words | 5,000+ | Public geocode/village lists + made-up road names | | | |
 | `general_bn.txt` | General Bangla text lines (for rare characters) | | | | | |
+| `data_gen/corpora/seeds/*.txt` (tracked) | Hand-typed hard-case seeds: names from all communities, address lines, card wording, English card lines + MRZ | ~100 lines | Typed by hand | Own work | 2026-12-22 | Invented names only (no real people, nothing from real cards). Used as hard-case text in Step 6 |
