@@ -44,7 +44,7 @@ data_gen/templates/*
 !data_gen/templates/README.md
 
 # Generated files (rebuilt by script, never hand-edited)
-data_gen/ben_dict.txt
+data_gen/ben_dict*.txt
 configs/bn_rec.yml
 
 # Virtual environments
