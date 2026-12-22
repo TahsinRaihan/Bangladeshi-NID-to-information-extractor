@@ -15,6 +15,7 @@ numpy==2.3.5
 pillow==13.0.0            # features.check("raqm") must be True before generating Bangla (see Laptop prep Step 1)
 albumentations==2.0.8     # the ORIGINAL MIT package, NOT albumentationsx (AGPL)
 rapidfuzz==4.0.1
+zstandard==0.26.0        # used by scripts/setup_fribidi.py (Windows only)
 PyYAML==6.0.2
 
 # OpenCV: paddlex needs opencv-contrib-python, albumentations needs opencv-python-headless.
