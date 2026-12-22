@@ -143,6 +143,9 @@ def test_line_chunks_max_length():
     ("ঢাকা Bangladesh এর রাজধানী", False),   # Latin letters
     ("বাংলা", False),                       # one word only
     ("১৯৭১ ১৬ ১২ ২০২৬ ৫০০", False),           # mostly digits
+    ("তিনি বলেন \"আমি যাব\"", False),        # quotes are not on cards
+    ("প্রায় ৫০% মানুষ", False),               # percent sign
+    ("আসামের ৰাজ্য সরকার", False),            # Assamese letter
 ])
 def test_good_general_line(line, ok):
-    assert bc.good_general_line(line) is ok
+    assert bc.good_general_line(bc.normalize(line)) is ok  # real lines are always normalized first
