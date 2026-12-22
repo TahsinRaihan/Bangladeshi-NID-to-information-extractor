@@ -50,7 +50,7 @@ def test_visual_file_passes(data_dir):
 
 @pytest.mark.parametrize("label", ["কি", "বাসা/হোল্ডিং: ৩/১", "(পূর্ব) কিশোর-কিশোরী"])
 def test_vowel_sign_rule_allows_real_text(label):
-    assert not cl._SIGN_STARTS_WORD.search(label)
+    assert not cl.sign_starts_word(label)
 
 
 @pytest.mark.parametrize("content, problem", [

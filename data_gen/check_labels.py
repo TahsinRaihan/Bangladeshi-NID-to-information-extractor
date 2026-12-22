@@ -24,7 +24,6 @@ Exit code 0 = pass, 1 = errors found.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -35,12 +34,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from nid.bangla_text import from_visual_order, normalize, to_visual_order  # noqa: E402
+from nid.bangla_text import from_visual_order, normalize, sign_starts_word, to_visual_order  # noqa: E402
 
 MAX_LEN = 70
-# A vowel sign (or ্ ং ঃ ঁ) at the start of a word has no letter to belong to. In a Unicode-order
-# file this usually means a visual-order label was put in the wrong file.
-_SIGN_STARTS_WORD = re.compile("(?:^|(?<=[ /,:(-]))[\u0981-\u0983\u09be-\u09cd\u09d7]")
 MIN_HEIGHT = 10
 BOM = b"\xef\xbb\xbf"
 
@@ -112,7 +108,7 @@ def check_file(label_file: Path, data_dir: Path, dict_chars: set[str], max_len: 
         if unknown:
             errors.append(f"{where}: not in dictionary: {' '.join(repr(c) for c in unknown)}")
         text = from_visual_order(label) if visual else label
-        if not visual and _SIGN_STARTS_WORD.search(label):
+        if not visual and sign_starts_word(label):
             errors.append(f"{where}: a word starts with a vowel sign (visual-order label?): {label!r}")
         if normalize(text) != text:
             errors.append(f"{where}: label is not normalized: {label!r}")
