@@ -3,7 +3,7 @@
 Laptop prep Step 5. Rows:
   - clean
   - each effect alone, at "light" strength (left) and "heavy" strength (right)
-  - random_damage at light / medium / heavy, two random samples each
+  - random_damage at light / medium / heavy, four random samples each
 
 The text is made up (no real card data). Needs the fonts from scripts/download_fonts.py.
 
@@ -59,7 +59,7 @@ def build_rows(clean: np.ndarray, rng: np.random.Generator) -> list[tuple[str, l
     for name in degrade.EFFECT_ORDER:
         rows.append((name, [degrade.apply_effects(clean, [name], level, text_px=TEXT_SIZE, rng=rng)
                             for level in ("light", "heavy")]))
-    for level in ("light", "medium", "heavy"):
+    for level in ("light", "medium", "heavy", "light", "medium", "heavy"):
         cells, names = [], []
         for _ in range(2):
             plan = degrade.damage_plan(level, rng)
