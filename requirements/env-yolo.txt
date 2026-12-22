@@ -1,9 +1,15 @@
 # env-yolo: train and export the YOLOv8 card and field models.
-# Use Linux or WSL2 with a CUDA GPU.
-# Pin exact versions after the first working install (pip freeze).
+# Pinned from a working CPU install (Windows 11, Python 3.12).
+#
+# CPU (laptop):   pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+# GPU PC:         same versions, from the CUDA index that matches the driver (e.g. .../whl/cu12x)
+# Then:           pip install -r requirements/env-yolo.txt
 
-ultralytics            # pin after first install. NOTE: AGPL-3.0, see LICENSES.md
-torch                  # pin after first install. Install the CUDA build that matches your driver
-opencv-python          # pin after first install
+torch==2.16.0
+torchvision==0.29.2
+ultralytics==8.4.253   # NOTE: AGPL-3.0, see LICENSES.md. Still trains YOLOv8 (yolov8s.pt, yolov8s-pose.pt)
+opencv-python==5.1.0.95
 numpy==2.3.5
-onnx                   # pin after first install (needed for export)
+onnx==1.24.0           # needed for export
+onnxruntime==1.32.0    # to check exported ONNX models (same version as env-serve)
+PyYAML==6.0.5
