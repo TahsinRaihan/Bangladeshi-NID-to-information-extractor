@@ -206,6 +206,68 @@ def fade(img: np.ndarray, ink: Range = (0.55, 0.85), tint: Range = (0.0, 0.15), 
     return _to_uint8(f)
 
 
+def color_cast(img: np.ndarray, strength: Range = (0.03, 0.15), *,
+               rng: np.random.Generator | None = None) -> np.ndarray:
+    """Wrong white balance: warm (bulb), cool (daylight/shade) or green (tube light).
+
+    Gray images are returned unchanged.
+    """
+    _check(img)
+    rng = _rng(rng)
+    if img.ndim == 2:
+        return img.copy()
+    s = rng.uniform(*strength)
+    direction = {
+        "warm": (1.0, 0.3, -1.0),
+        "cool": (-0.8, 0.0, 1.0),
+        "green": (-0.5, 1.0, -0.5),
+    }[str(rng.choice(["warm", "cool", "green"]))]
+    gains = 1 + s * np.array(direction, np.float32)
+    return _to_uint8(img.astype(np.float32) * gains)
+
+
+def sharpen(img: np.ndarray, amount: Range = (0.5, 1.5), radius: Range = (0.8, 2.0), *,
+            rng: np.random.Generator | None = None) -> np.ndarray:
+    """Phone over-sharpening (unsharp mask): bright halos around dark letters."""
+    _check(img)
+    rng = _rng(rng)
+    f = img.astype(np.float32)
+    soft = cv2.GaussianBlur(f, (0, 0), rng.uniform(*radius))
+    return _to_uint8(f + rng.uniform(*amount) * (f - soft))
+
+
+def scratches(img: np.ndarray, lines: tuple[int, int] = (1, 5), smudges: tuple[int, int] = (0, 2),
+              strength: Range = (0.15, 0.4), *,
+              rng: np.random.Generator | None = None) -> np.ndarray:
+    """Thin scratches on the lamination (mostly light, some dark) and greasy smudges.
+
+    A smudge is a soft patch where the image is blurred and a bit milky (finger print).
+    """
+    _check(img)
+    rng = _rng(rng)
+    h, w = img.shape[:2]
+    f = img.astype(np.float32)
+
+    for _ in range(int(rng.integers(smudges[0], smudges[1] + 1))):
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        cx, cy = rng.uniform(0, w), rng.uniform(0, h)
+        rx, ry = max(2.0, w * rng.uniform(0.05, 0.25)), max(2.0, h * rng.uniform(0.3, 1.0))
+        mask = np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)) * rng.uniform(0.5, 1.0)
+        smeared = cv2.GaussianBlur(f, (0, 0), max(1.0, h * 0.04)) * 0.85 + 255 * 0.15
+        m = _per_pixel(mask, f)
+        f = f * (1 - m) + smeared * m
+
+    for _ in range(int(rng.integers(lines[0], lines[1] + 1))):
+        mask = np.zeros((h, w), np.float32)
+        p1 = (int(rng.uniform(-0.2, 1.2) * w), int(rng.uniform(-0.2, 1.2) * h))
+        p2 = (int(rng.uniform(-0.2, 1.2) * w), int(rng.uniform(-0.2, 1.2) * h))
+        cv2.line(mask, p1, p2, 1.0, int(rng.integers(1, 3)), cv2.LINE_AA)
+        m = _per_pixel(mask * rng.uniform(*strength), f)
+        target = 255.0 if rng.random() < 0.75 else 40.0
+        f = f * (1 - m) + target * m
+    return _to_uint8(f)
+
+
 def perspective_scene(card: np.ndarray, background: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Paste a flat card on a background with tilt (<=35 deg), any rotation, scale 30-90%.
 
