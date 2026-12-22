@@ -14,6 +14,7 @@ Every library, model weight, font and data source we use must be listed here **b
 | albumentations (original package) | Synthetic data damage | MIT | **Do not use `albumentationsx` (AGPL)** |
 | FastAPI / uvicorn | API service | MIT / BSD | |
 | rapidfuzz | Fuzzy matching | MIT | |
+| FriBiDi 1.0.18 (conda-forge build, `fribidi-0.dll`) | Turns on Pillow's Bangla text shaping on Windows, for synthetic data only | LGPL-2.1-or-later | Loaded as a separate DLL by `scripts/setup_fribidi.py` + `data_gen/text_render.py`. Not committed, not shipped in production |
 | Fonts (Nikosh, SolaimanLipi, SutonnyMJ, Kalpurush, Siyam Rupali, Noto Bengali, Hind Siliguri, Mukti) | Synthetic data | TBD per font | Fill in from `data_gen/fonts/README.md` |
 | Name / place / text corpora | Synthetic data | TBD per source | Fill in from `data/corpora/SOURCES.md` |
 | bnunicodenormalizer (if used) | Bangla normalization | TBD | Verify before use |
