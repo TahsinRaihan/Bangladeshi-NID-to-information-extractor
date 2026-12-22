@@ -1,26 +1,88 @@
-"""Tests for nid/bangla_text.py (Bangla_OCR_Training_Plan.md Step 3).
+"""Tests for nid/bangla_text.py (Bangla_OCR_Training_Plan.md Step 3)."""
 
-Skipped until bangla_text is implemented. Remove the skip marker in Step 3.
-"""
+from pathlib import Path
 
 import pytest
 
 from nid import bangla_text as bt
 
-pytestmark = pytest.mark.skip(reason="bangla_text not implemented yet (Bangla plan Step 3)")
+SEEDS_DIR = Path(__file__).resolve().parents[1] / "data_gen" / "corpora" / "seeds"
 
+
+def seed_lines():
+    lines = []
+    for path in sorted(SEEDS_DIR.glob("*.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.lstrip().startswith("#"):
+                lines.append(line)
+    return lines
+
+
+# ---------- digits ----------
 
 def test_digits():
     assert bt.bn_to_ascii_digits("১২০৭") == "1207"
+    assert bt.bn_to_ascii_digits("ডাকঘর - ১২০৭, 19") == "ডাকঘর - 1207, 19"
 
+
+# ---------- normalize ----------
 
 def test_normalize_spaces_and_zero_width():
     assert bt.normalize("  ফাতেমা\u200c   বেগম ") == "ফাতেমা বেগম"
 
 
+def test_normalize_odd_spaces_and_invisible_chars():
+    # no-break space, tab, newline, zero-width space, BOM, soft hyphen
+    assert bt.normalize("\ufeffরহিম\u00a0\tকরিম\n\u200bউদ্দিন\u00ad") == "রহিম করিম উদ্দিন"
+
+
+@pytest.mark.parametrize("two, one", [
+    ("\u09af\u09bc", "\u09df"),  # য়
+    ("\u09a1\u09bc", "\u09dc"),  # ড়
+    ("\u09a2\u09bc", "\u09dd"),  # ঢ়
+])
+def test_normalize_nukta_letters_become_one_char(two, one):
+    assert bt.normalize(two) == one
+    assert bt.normalize(one) == one
+
+
 def test_normalize_ya_nukta_forms_equal():
     assert bt.normalize("\u09df") == bt.normalize("\u09af\u09bc")  # য় single vs য + ়
 
+
+def test_normalize_nukta_inside_word():
+    # মনোয়ারা typed with য + ়
+    assert bt.normalize("মনো\u09af\u09bcারা") == "মনো\u09dfারা"
+
+
+def test_normalize_khanda_ta():
+    assert bt.normalize("হঠা\u09a4\u09cd\u200d") == "হঠা\u09ce"
+    assert bt.normalize("মোসাম্ম\u09a4\u09cd\u200d") == "মোসাম্ম\u09ce"
+    assert bt.normalize("হঠা\u09ce") == "হঠা\u09ce"
+
+
+def test_normalize_keeps_zwj_in_ra_ya():
+    # র‍্যাব (র + ্ + ZWJ + য) looks different from র্যাব (reph), so the ZWJ stays
+    rab = "\u09b0\u09cd\u200d\u09af\u09be\u09ac"
+    assert bt.normalize(rab) == rab
+    # every other ZWJ goes
+    assert bt.normalize("ক\u200dখ") == "কখ"
+    assert bt.normalize("\u09b0\u09cd\u200dক") == "\u09b0\u09cdক"
+
+
+def test_normalize_composes_split_o_vowel():
+    # ো typed as ে + া
+    assert bt.normalize("ক\u09c7\u09be") == "ক\u09cb"
+    assert bt.normalize("ক\u09c7\u09d7") == "ক\u09cc"
+
+
+def test_normalize_is_idempotent():
+    text = "  মোছাঃ  মনো\u09af\u09bcারা\u200c বেগম, হঠা\u09a4\u09cd\u200d "
+    once = bt.normalize(text)
+    assert bt.normalize(once) == once
+
+
+# ---------- visual order ----------
 
 @pytest.mark.parametrize("logical, visual", [
     ("কি", "িক"),
@@ -28,12 +90,45 @@ def test_normalize_ya_nukta_forms_equal():
     ("কো", "েকা"),
     ("কৌ", "েকৗ"),
     ("মোছাঃ", "েমাছাঃ"),
+    ("কৈ", "ৈক"),
+    ("র্কি", "ির্ক"),          # reph: sign goes before the whole cluster
+    ("ক্যে", "েক্য"),          # ya-phala
+    ("প্রে", "েপ্র"),          # ra-phala
+    ("স্ত্রৈ", "ৈস্ত্র"),      # three-letter cluster
+    ("\u09dfে", "ে\u09df"),    # য় (one char) + ে
+    ("কেকা", "েককা"),          # ে moves past one consonant only
+    ("বিবি", "িবিব"),
 ])
 def test_visual_order_examples(logical, visual):
     assert bt.to_visual_order(logical) == visual
     assert bt.from_visual_order(visual) == logical
 
 
+def test_visual_order_leaves_other_text_alone():
+    for text in ["কা", "ক্ষ", "আমি 123 ABC", "", "০১২৩"]:
+        assert bt.from_visual_order(bt.to_visual_order(text)) == text
+    assert bt.to_visual_order("আমি 123 ABC") == "আিম 123 ABC"
+
+
 @pytest.mark.parametrize("text", ["মোছাঃ ফাতেমা বেগম", "মৃত মকবুল হোসেন", "ক্ষ্ম র্কি ক্যা প্রে", "ডাকঘর: মোহাম্মদপুর - ১২০৭"])
 def test_round_trip(text):
     assert bt.from_visual_order(bt.to_visual_order(text)) == text
+
+
+def test_seed_lists_exist():
+    assert len(seed_lines()) > 50
+
+
+def test_round_trip_all_seed_lines():
+    failed = []
+    for line in seed_lines():
+        text = bt.normalize(line)
+        if bt.from_visual_order(bt.to_visual_order(text)) != text:
+            failed.append(line)
+    assert failed == []
+
+
+def test_normalize_idempotent_on_seed_lines():
+    for line in seed_lines():
+        once = bt.normalize(line)
+        assert bt.normalize(once) == once
