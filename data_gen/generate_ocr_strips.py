@@ -32,10 +32,17 @@ import math  # noqa: E402
 import random  # noqa: E402
 import re  # noqa: E402
 from collections import Counter  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
 from datetime import date  # noqa: E402
+from functools import lru_cache  # noqa: E402
 from itertools import accumulate  # noqa: E402
 from pathlib import Path  # noqa: E402
 
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+from data_gen import degrade  # noqa: E402
 from data_gen.corpora.build_corpora import fake_dob, fake_issue_date, to_bn_digits  # noqa: E402
 from nid.bangla_text import HASANT, NUKTA, ZWJ, bn_to_ascii_digits, normalize, to_visual_order  # noqa: E402
 
@@ -201,6 +208,253 @@ class TextMaker:
         words = rng.choices(self.hard_words, cum_weights=self._hard_cum, k=rng.randint(2, 6))
         sep = rng.choice([" ", " ", " ", ", "])
         return sep.join(words)
+
+
+# ---------------------------------------------------------------- fonts
+
+FONTS_DIR = REPO_ROOT / "data_gen" / "fonts"
+# Pilot guess for the main fonts, until fonts are compared with real cards at the office.
+# Names not found in the fonts folder are ignored.
+MAIN_FONTS = ("Kalpurush", "NotoSerifBengali-Variable", "NotoSansBengali-Variable", "SutonnyMJ", "Nikosh")
+MAIN_FONT_SHARE = 0.70
+BIJOY_FONT_HINTS = ("mj",)  # SutonnyMJ etc.: Bijoy encoding, text is converted before drawing
+
+
+@dataclass(frozen=True)
+class FontChoice:
+    path: Path
+    main: bool
+    bijoy: bool
+    variable: bool
+
+    @property
+    def name(self) -> str:
+        return self.path.stem
+
+
+@lru_cache(maxsize=None)
+def _font(path: str, size: int, bijoy: bool) -> ImageFont.FreeTypeFont:
+    layout = ImageFont.Layout.BASIC if bijoy else ImageFont.Layout.RAQM
+    return ImageFont.truetype(path, size, layout_engine=layout)
+
+
+def _glyph_bitmap(path: str, ch: str) -> bytes:
+    img = Image.new("L", (64, 64), 0)
+    ImageDraw.Draw(img).text((0, 0), ch, font=_font(path, 32, False), fill=255)
+    return img.tobytes()
+
+
+@lru_cache(maxsize=None)
+def has_glyph(path: str, ch: str) -> bool:
+    """False if the font would draw its 'missing glyph' box for this character."""
+    return _glyph_bitmap(path, ch) != _glyph_bitmap(path, "\ue000")
+
+
+def is_variable(path: Path) -> bool:
+    try:
+        return bool(_font(str(path), 32, False).get_variation_axes())
+    except OSError:  # not a variable font
+        return False
+
+
+def find_fonts(fonts_dir: Path = FONTS_DIR, main_names: tuple[str, ...] = MAIN_FONTS) -> list[FontChoice]:
+    """Every font in fonts_dir that can draw Bangla (directly or through Bijoy conversion)."""
+    fonts = []
+    for p in sorted(fonts_dir.glob("*")):
+        if p.suffix.lower() not in (".ttf", ".otf"):
+            continue
+        bijoy = p.stem.lower().endswith(BIJOY_FONT_HINTS)
+        if not bijoy and not has_glyph(str(p), "\u0995"):  # ক: skip English-only fonts
+            continue
+        fonts.append(FontChoice(p, p.stem in main_names, bijoy, not bijoy and is_variable(p)))
+    return fonts
+
+
+def can_draw(font: FontChoice, text: str) -> bool:
+    if font.bijoy:
+        from data_gen.unicode_to_bijoy import can_draw_in_bijoy  # needs bijoy-unicode (env-paddle)
+        return can_draw_in_bijoy(text)
+    return all(has_glyph(str(font.path), ch) for ch in set(text) - {" "})
+
+
+def pick_font(fonts: list[FontChoice], text: str, rng: random.Random) -> FontChoice:
+    """70% a main font, 30% another one; never a font that can't draw the text."""
+    main = [f for f in fonts if f.main]
+    other = [f for f in fonts if not f.main]
+    groups = [main, other] if rng.random() < MAIN_FONT_SHARE else [other, main]
+    for group in groups:
+        for font in rng.sample(group, len(group)):
+            if can_draw(font, text):
+                return font
+    raise ValueError(f"no font can draw: {text!r}")
+
+
+# ---------------------------------------------------------------- drawing
+
+TEXT_HEIGHT = (24, 64)
+PAD = (0, 10)
+CUT_SHARE = 0.10
+CUT_PX = (1, 3)
+ROTATE_DEG = 3.0
+SHEAR = 0.08
+
+# Card-like paper colors (RGB): cream, white, pale green / blue (smart card), pink, yellowed.
+PAPER_COLORS = [(243, 238, 220), (246, 245, 240), (226, 238, 231), (232, 236, 244),
+                (241, 229, 229), (240, 229, 192)]
+
+
+def text_mask(text: str, font: FontChoice, size: int, rng: random.Random) -> np.ndarray:
+    """Draw the text white on black (antialiased), cropped to the ink. Random weight and spacing."""
+    pil_font = _font(str(font.path), size, font.bijoy)
+    stroke = 0
+    if font.variable:
+        axes = pil_font.get_variation_axes()
+        values = [rng.uniform(max(a["minimum"], 330), min(a["maximum"], 700)) if a["name"] == b"Weight"
+                  else (a["default"] if rng.random() < 0.8 else rng.uniform(max(a["minimum"], 85), a["maximum"]))
+                  for a in axes]
+        pil_font.set_variation_by_axes(values)
+    elif size >= 36 and rng.random() < 0.15:
+        stroke = 1  # bolder print
+
+    shown = text
+    if font.bijoy:
+        from data_gen.unicode_to_bijoy import unicode_to_bijoy
+        shown = unicode_to_bijoy(text)
+
+    words = shown.split(" ")
+    space = pil_font.getlength(" ") * (rng.uniform(0.7, 1.6) if rng.random() < 0.4 else 1.0)
+    width = int(sum(pil_font.getlength(w) for w in words) + space * len(words) + 4 * size)
+    img = Image.new("L", (width, 3 * size), 0)
+    draw = ImageDraw.Draw(img)
+    x = float(size)
+    for word in words:
+        draw.text((x, size), word, font=pil_font, fill=255, stroke_width=stroke, stroke_fill=255)
+        x += pil_font.getlength(word) + space
+    box = img.getbbox()
+    if box is None:
+        raise ValueError(f"nothing drawn for {text!r} in {font.name}")
+    mask = np.asarray(img.crop(box))
+
+    if rng.random() < 0.4:  # condensed or wide print
+        h, w = mask.shape
+        mask = cv2.resize(mask, (max(1, round(w * rng.uniform(0.88, 1.12))), h), interpolation=cv2.INTER_AREA)
+    return mask
+
+
+def tilt(mask: np.ndarray, rng: random.Random) -> np.ndarray:
+    """Rotate up to +-3 degrees and sometimes shear, on a canvas big enough to keep all ink."""
+    h, w = mask.shape
+    pad_x = PAD[1] + 4
+    pad_y = PAD[1] + 4 + math.ceil(w * math.sin(math.radians(ROTATE_DEG)) / 2) + math.ceil(h * SHEAR)
+    big = cv2.copyMakeBorder(mask, pad_y, pad_y, pad_x + math.ceil(h * SHEAR), pad_x + math.ceil(h * SHEAR),
+                             cv2.BORDER_CONSTANT, value=0)
+    bh, bw = big.shape
+    turn = np.vstack([cv2.getRotationMatrix2D((bw / 2, bh / 2), rng.uniform(-ROTATE_DEG, ROTATE_DEG), 1.0),
+                      [0, 0, 1]])
+    shear = rng.uniform(-SHEAR, SHEAR) if rng.random() < 0.3 else 0.0
+    slant = np.array([[1, shear, -shear * bh / 2], [0, 1, 0], [0, 0, 1]])
+    return cv2.warpAffine(big, (turn @ slant)[:2], (bw, bh), flags=cv2.INTER_LINEAR, borderValue=0)
+
+
+def crop_like_yolo(mask: np.ndarray, rng: random.Random) -> np.ndarray:
+    """Crop around the ink with 0-10 px padding per side; 10% of the time cut 1-3 px into the text."""
+    ys, xs = np.nonzero(mask > 40)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    pads = [rng.randint(*PAD) for _ in range(4)]  # top, bottom, left, right
+    if rng.random() < CUT_SHARE:
+        pads[rng.randrange(4)] = -rng.randint(*CUT_PX)
+    top, bottom = max(0, y0 - pads[0]), min(mask.shape[0], y1 + pads[1])
+    left, right = max(0, x0 - pads[2]), min(mask.shape[1], x1 + pads[3])
+    return mask[top:bottom, left:right]
+
+
+def make_background(h: int, w: int, rng: np.random.Generator) -> np.ndarray:
+    """Made-up card paper: a pale color, a slight gradient, often fine security-pattern lines."""
+    base = np.array(PAPER_COLORS[rng.integers(len(PAPER_COLORS))], np.float32) + rng.uniform(-8, 8, 3)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    shade = 1 + rng.uniform(-0.05, 0.05) * xx / max(w, 1) + rng.uniform(-0.05, 0.05) * yy / max(h, 1)
+    f = base * shade[..., None]
+    if rng.random() < 0.65:
+        for _ in range(int(rng.integers(1, 4))):
+            a = rng.uniform(0, math.pi)
+            u = xx * math.cos(a) + yy * math.sin(a)
+            v = -xx * math.sin(a) + yy * math.cos(a)
+            wave = rng.uniform(0, 12) * np.sin(2 * math.pi * v / rng.uniform(20, 120) + rng.uniform(0, 6.3))
+            theta = 2 * math.pi * (u + wave) / rng.uniform(6, 30)
+            lines = np.clip(1 - np.abs(np.sin(theta)) / rng.uniform(0.15, 0.4), 0, 1)
+            f += lines[..., None] * rng.uniform(-45, -10, 3) * rng.uniform(0.25, 0.7)
+    f += rng.normal(0, rng.uniform(0.5, 3), (h, w, 1))
+    return np.clip(np.rint(f), 0, 255).astype(np.uint8)
+
+
+@lru_cache(maxsize=64)
+def _load_background(path: str) -> np.ndarray:
+    return np.asarray(Image.open(path).convert("RGB"))
+
+
+def background_patch(paths: tuple[Path, ...], h: int, w: int, rng: np.random.Generator) -> np.ndarray:
+    """A random h x w patch from one of the given template images (scaled up if too small)."""
+    img = _load_background(str(paths[rng.integers(len(paths))]))
+    scale = max(h / img.shape[0], w / img.shape[1], 1.0)
+    if scale > 1:
+        img = cv2.resize(img, (math.ceil(img.shape[1] * scale), math.ceil(img.shape[0] * scale)))
+    y = int(rng.integers(0, img.shape[0] - h + 1))
+    x = int(rng.integers(0, img.shape[1] - w + 1))
+    return img[y:y + h, x:x + w].copy()
+
+
+def ink_color(rng: np.random.Generator) -> np.ndarray:
+    """Near-black, sometimes slightly blue or brown."""
+    return np.clip(rng.uniform(15, 70) + rng.uniform(-12, 12, 3), 0, 255).astype(np.float32)
+
+
+@dataclass
+class Sample:
+    image: np.ndarray
+    text: str      # normalized, Unicode order
+    kind: str
+    font: str
+    size: int
+    level: str
+    effects: list[str]
+
+
+class StripMaker:
+    """Makes one finished line image + its text. Same (seed, index) -> same sample."""
+
+    def __init__(self, texts: TextMaker, fonts: list[FontChoice], backgrounds: tuple[Path, ...] = (),
+                 level_mix: dict[str, float] | None = None):
+        if not fonts:
+            raise ValueError("no Bangla fonts found; run: python scripts/download_fonts.py")
+        self.texts = texts
+        self.fonts = fonts
+        self.backgrounds = backgrounds
+        self.level_mix = level_mix
+
+    def make(self, seed: int, index: int) -> Sample:
+        nrng = np.random.default_rng([seed, index])
+        rng = random.Random(int(nrng.integers(2 ** 62)))
+
+        kind = self.texts.pick_kind(rng)
+        text = ""
+        while not text:
+            text = fit_label(self.texts.make(kind, rng))
+        font = pick_font(self.fonts, text, rng)
+        size = rng.randint(*TEXT_HEIGHT)
+
+        mask = crop_like_yolo(tilt(text_mask(text, font, size, rng), rng), rng)
+        h, w = mask.shape
+        if self.backgrounds and nrng.random() < 0.5:
+            bg = background_patch(self.backgrounds, h, w, nrng)
+        else:
+            bg = make_background(h, w, nrng)
+        alpha = (mask.astype(np.float32) / 255 * nrng.uniform(0.8, 1.0))[..., None]
+        img = np.clip(np.rint(bg * (1 - alpha) + ink_color(nrng) * alpha), 0, 255).astype(np.uint8)
+
+        level = degrade.pick_level(nrng, self.level_mix)
+        effects = degrade.damage_plan(level, nrng)
+        img = degrade.apply_effects(img, effects, level, text_px=size, rng=nrng)
+        return Sample(img, text, kind, font.name, size, level, effects)
 
 
 def main() -> None:
