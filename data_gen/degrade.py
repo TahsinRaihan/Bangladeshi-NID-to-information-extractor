@@ -78,17 +78,25 @@ def _disk_kernel(radius: float) -> np.ndarray:
     return k / k.sum()
 
 
+BLUR_TEXT_PX = 32  # text height the blur sizes are meant for
+
+
 def blur(img: np.ndarray, motion_kernel: tuple[int, int] = (3, 9),
-         defocus_radius: Range = (1, 3), *,
+         defocus_radius: Range = (1, 3), *, text_px: int | None = None,
          rng: np.random.Generator | None = None) -> np.ndarray:
-    """Motion blur (kernel 3-9 px, any direction) or defocus (radius 1-3 px), 50/50."""
+    """Motion blur (kernel 3-9 px, any direction) or defocus (radius 1-3 px), 50/50.
+
+    The sizes are for text about 32 px tall. If text_px is given, they grow or shrink
+    with it, so small and large text get the same amount of blur relative to their size.
+    """
     _check(img)
     rng = _rng(rng)
+    scale = text_px / BLUR_TEXT_PX if text_px else 1.0
     if rng.random() < 0.5:
-        size = int(rng.integers(motion_kernel[0], motion_kernel[1] + 1)) | 1  # odd size
+        size = max(3, round(rng.uniform(motion_kernel[0], motion_kernel[1]) * scale)) | 1  # odd
         kernel = _motion_kernel(size, rng.uniform(0, 180))
     else:
-        kernel = _disk_kernel(rng.uniform(*defocus_radius))
+        kernel = _disk_kernel(max(0.5, rng.uniform(*defocus_radius) * scale))
     return cv2.filter2D(img, -1, kernel, borderType=cv2.BORDER_REFLECT)
 
 
@@ -285,7 +293,7 @@ def apply_effects(img: np.ndarray, names: list[str], level: str, *,
     out = img.copy()
     for name in names:
         kwargs = dict(LEVELS[level][name])
-        if name == "low_resolution":
+        if name in ("low_resolution", "blur"):
             kwargs["text_px"] = text_px
         out = EFFECTS[name](out, rng=rng, **kwargs)
     return out
@@ -296,7 +304,7 @@ def random_damage(img: np.ndarray, level: str, *, text_px: int | None = None,
     """Apply a random mix. level: 'clean' | 'light' | 'medium' | 'heavy'.
 
     clean: no change. light: 1-2 effects. medium: 2-3. heavy: 3-4, stronger.
-    text_px: text height in the image (used by low_resolution; see there).
+    text_px: text height in the image (used by low_resolution and blur; see there).
     """
     rng = _rng(rng)
     return apply_effects(img, damage_plan(level, rng), level, text_px=text_px, rng=rng)
