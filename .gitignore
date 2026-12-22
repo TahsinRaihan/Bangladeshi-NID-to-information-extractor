@@ -36,6 +36,7 @@ third_party/
 *.pdopt
 *.ttf
 *.otf
+data_gen/fonts/licenses/
 
 # Card templates are made from real cards: only layout JSON and README are tracked
 data_gen/templates/*
