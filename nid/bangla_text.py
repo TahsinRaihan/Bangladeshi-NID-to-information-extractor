@@ -40,7 +40,9 @@ NUKTA_LETTERS = {
 }
 
 # Invisible characters that are always removed (ZWJ is handled separately)
-_INVISIBLE = {ZWNJ, "\u200b", "\u2060", "\ufeff", "\u00ad"}
+_INVISIBLE = {ZWNJ, "\u200b", "\u2060", "\ufeff", "\u00ad",
+              # text-direction marks (copied text often has them; they draw nothing)
+              "\u200e", "\u200f", "\u061c", *map(chr, range(0x202a, 0x202f)), *map(chr, range(0x2066, 0x206a))}
 # Every ZWJ except the one in র + ্ + ZWJ + য, the only place it changes what is drawn
 # (র‍্যাব vs র্যাব)
 _ZWJ_TO_DROP = re.compile(f"(?<!\u09b0{HASANT}){ZWJ}|{ZWJ}(?!\u09af)")
@@ -58,7 +60,8 @@ _SIGN_THEN_CLUSTER = re.compile(f"({_PRE})({_CLUSTER})")
 def normalize(text: str) -> str:
     """Make the same text always have the same Unicode form.
 
-    NFC; one fixed form for য় ড় ঢ় and ৎ; remove ZWJ/ZWNJ; single spaces; trim.
+    NFC; one fixed form for য় ড় ঢ় and ৎ; remove ZWJ/ZWNJ and other invisible marks;
+    single spaces; trim.
     """
     text = unicodedata.normalize("NFC", text)
     # ত্ + ZWJ is the old way of typing ৎ
@@ -93,3 +96,30 @@ def from_visual_order(text: str) -> str:
 def bn_to_ascii_digits(text: str) -> str:
     """০১২৩৪৫৬৭৮৯ -> 0123456789. Post-processing only; labels keep digits as printed."""
     return text.translate(_DIGIT_TABLE)
+
+
+# ---------------------------------------------------------------- label character set
+
+# Every character a label may contain (Unicode order). Anything else is not on NID cards
+# (Assamese ৰ ৱ, ঌ, a lone ়, quotes, %, ;) and must not get into training labels.
+BANGLA_VOWELS = "\u0985\u0986\u0987\u0988\u0989\u098a\u098b\u098f\u0990\u0993\u0994"  # অ আ ই ঈ উ ঊ ঋ এ ঐ ও ঔ
+BANGLA_CONSONANTS = "".join(chr(c) for c in range(0x0995, 0x09ba)
+                            if c not in (0x09a9, 0x09b1, 0x09b3, 0x09b4, 0x09b5)) + "\u09dc\u09dd\u09df\u09ce"
+BANGLA_SIGNS = ("\u09be\u09bf\u09c0\u09c1\u09c2\u09c3\u09c7\u09c8\u09cb\u09cc"  # া ি ী ু ূ ৃ ে ৈ ো ৌ
+                + HASANT + "\u0982\u0983\u0981")                                 # ্ ং ঃ ঁ
+BANGLA_LABEL_CHARS = BANGLA_VOWELS + BANGLA_CONSONANTS + BANGLA_SIGNS + BANGLA_DIGITS
+OTHER_LABEL_CHARS = ASCII_DIGITS + ":-/,.()'"
+LABEL_CHARS = frozenset(BANGLA_LABEL_CHARS + OTHER_LABEL_CHARS + " " + ZWJ)  # ZWJ only in র‍্য
+
+
+def has_only_label_chars(text: str) -> bool:
+    return set(text) <= LABEL_CHARS
+
+
+# A conjunct: consonant (+ ়), then one or more "্ (+ ZWJ) consonant (+ ়)"
+_CONJUNCT = re.compile(f"{_CONSONANT}{NUKTA}?(?:{HASANT}{ZWJ}?{_CONSONANT}{NUKTA}?)+")
+
+
+def conjuncts(text: str) -> list[str]:
+    """All conjuncts in the text, in order. Example: লক্ষ্মী স্টেশন -> [ক্ষ্ম, স্ট]"""
+    return _CONJUNCT.findall(text)
