@@ -237,3 +237,26 @@ def test_generate_writes_matching_files(tmp_path, corpora):
     assert not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw
     with pytest.raises(SystemExit):
         g.generate("smoke", 12, 5, out, data_dir, corpora)
+
+
+def test_targeted_coverage_cuts_from_corpus_lines(texts, monkeypatch):
+    monkeypatch.setattr(g, "TARGETED_SHARE", 1.0)
+    all_lines = [normalize(x) for lines in TINY_CORPORA.values() for x in lines]
+    rng = random.Random(6)
+    for _ in range(50):
+        line = texts.coverage(rng)
+        assert any(line in full for full in all_lines)
+
+
+def test_rare_targets_weigh_more(texts):
+    weights = [b - a for a, b in zip([0.0] + texts._target_cum, texts._target_cum)]
+    by_lines = {t: len(ids) for t, ids in zip(texts.targets, texts._target_lines)}
+    rare = min(texts.targets, key=by_lines.get)
+    common = max(texts.targets, key=by_lines.get)
+    assert by_lines[rare] < by_lines[common]
+    assert weights[texts.targets.index(rare)] > weights[texts.targets.index(common)]
+
+
+def test_corpus_lines_with_non_card_chars_skipped(tmp_path):
+    (tmp_path / "x.txt").write_text("ভালো\nতিনি বলেন \"হ্যাঁ\"\nআসামের ৰাজ্য\n", encoding="utf-8")
+    assert g._read_lines(tmp_path / "x.txt") == ["ভালো"]
