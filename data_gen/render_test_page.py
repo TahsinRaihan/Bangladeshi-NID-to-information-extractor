@@ -29,12 +29,23 @@ DEFAULT_OUT = REPO_ROOT / "data" / "samples" / "render_test_page.png"
 
 # Made-up text only. Never real card data.
 TEST_LINES = [
+    # Full alphabet, so the missing-character check covers every letter
+    "অ আ ই ঈ উ ঊ ঋ এ ঐ ও ঔ   ং ঃ ঁ   ।",                              # vowels, signs, dari
+    "ক খ গ ঘ ঙ চ ছ জ ঝ ঞ ট ঠ ড ঢ ণ ত থ দ ধ ন",                       # consonants 1
+    "প ফ ব ভ ম য র ল শ ষ স হ ড় ঢ় য় ৎ",                                  # consonants 2
+    # Shaping
     "ক্ষ জ্ঞ ন্ত স্ট ক্ষ্ম ন্ত্র র্কি ক্যা প্র কো কৌ মোছাঃ ড় য় ৎ",   # conjunct list from the plan
     "কি কী কু কূ কৃ কে কৈ কো কৌ ক্ষি ক্ষে ক্ষৈ ক্ষো ক্ষৌ",          # vowel signs, also on a conjunct
+    "রু রূ শু হু হৃ গু ত্রু ন্তু স্তু ব্যা র্তি র্কো চাঁদ হঠাৎ",        # vowel signs that change the letter's shape
     "র্য র্ক্ষ ক্র ক্য ঙ্ক ঞ্চ ণ্ড দ্ধ ষ্ণ হ্ম শ্র ত্ত্ব",                # reph, ra-phala, ya-phala, rare clusters
+    # One character vs letter + nukta: should look the same (that's why we normalize, Step 2)
+    "এক অক্ষর: \u09df \u09dc \u09dd    দুই অক্ষর: \u09af\u09bc \u09a1\u09bc \u09a2\u09bc",
+    # Card-like lines
     "মোছাঃ ফাতেমা বেগম    মৃত মকবুল হোসেন    সৈয়দ আব্দুল্লাহ",        # name-like lines
     "বাসা/হোল্ডিং: ৩/১, গ্রাম/রাস্তা: শাহজাহান রোড, ডাকঘর: মোহাম্মদপুর - ১২০৭",  # address-like line
     "০১২৩৪৫৬৭৮৯    ১৯/০৩/২০২২    রক্তের গ্রুপ: B+",                  # digits and a date
+    "Name: MD. ABDUL KARIM    Date of Birth: 12 Mar 1990",               # English front fields
+    "NID No: 1990123456789    Blood Group: AB-    0123456789",
 ]
 
 # Fonts that use the old Bijoy encoding cannot draw Unicode text directly (see unicode_to_bijoy.py)
@@ -74,6 +85,22 @@ def missing_chars(font: ImageFont.FreeTypeFont, text: str) -> list[str]:
     return [ch for ch in sorted(set(text) - {" "}) if bitmap(ch) == missing_box]
 
 
+def missing_note(font: ImageFont.FreeTypeFont, label_font: ImageFont.FreeTypeFont) -> list[str]:
+    """Red warning text listing missing characters, wrapped to fit the page width."""
+    missing = missing_chars(font, "".join(TEST_LINES))
+    if not missing:
+        return []
+    lines: list[str] = []
+    current = "MISSING (drawn as boxes):"
+    for ch in missing:
+        if label_font.getlength(f"{current} {ch}") > WIDTH - 2 * MARGIN:
+            lines.append(current)
+            current = ch
+        else:
+            current = f"{current} {ch}"
+    return [*lines, current]
+
+
 def render(fonts: list[Path], out: Path) -> list[str]:
     """Draw the page. Return the names of fonts that were skipped."""
     label_font = ImageFont.load_default(size=LABEL_SIZE)
@@ -82,9 +109,13 @@ def render(fonts: list[Path], out: Path) -> list[str]:
     if not usable:
         raise SystemExit("No usable Unicode Bangla fonts found.")
 
+    loaded = [ImageFont.truetype(str(f), TEXT_SIZE, layout_engine=ImageFont.Layout.RAQM) for f in usable]
+    notes = [missing_note(font, label_font) for font in loaded]
+
     line_h = int(TEXT_SIZE * 1.9)
-    block_h = LABEL_SIZE + 16 + line_h * len(TEST_LINES) + 24
-    height = MARGIN * 2 + block_h * (len(usable) + 1)
+    label_h = LABEL_SIZE + 16
+    block_h = label_h + line_h * len(TEST_LINES) + 24
+    height = MARGIN * 2 + block_h * (len(usable) + 1) + label_h * sum(len(n) for n in notes)
     page = Image.new("RGB", (WIDTH, height), "white")
     draw = ImageDraw.Draw(page)
 
@@ -98,16 +129,15 @@ def render(fonts: list[Path], out: Path) -> list[str]:
         y += line_h
     y += 24
 
-    for font_path in usable:
-        font = ImageFont.truetype(str(font_path), TEXT_SIZE, layout_engine=ImageFont.Layout.RAQM)
+    for font_path, font, note in zip(usable, loaded, notes):
         name = " ".join(font.getname())
         draw.text((MARGIN, y), f"{font_path.name} ({name})", font=label_font, fill="blue")
-        missing = missing_chars(font, "".join(TEST_LINES))
-        if missing:
-            note = "MISSING (drawn as boxes): " + " ".join(missing)
-            draw.text((WIDTH // 2, y), note, font=label_font, fill="red")
-            print(f"{font_path.name}: missing {' '.join(missing)}")
-        y += LABEL_SIZE + 16
+        y += label_h
+        for note_line in note:
+            draw.text((MARGIN, y), note_line, font=label_font, fill="red")
+            y += label_h
+        if note:
+            print(f"{font_path.name}: {' '.join(note)}")
         for line in TEST_LINES:
             draw.text((MARGIN, y), line, font=font, fill="black")
             y += line_h
