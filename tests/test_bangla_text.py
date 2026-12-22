@@ -174,3 +174,10 @@ def test_conjuncts():
     assert bt.conjuncts("লক্ষ্মী স্টেশন") == ["ক্ষ্ম", "স্ট"]
     assert bt.conjuncts("কলম") == []
     assert bt.conjuncts(bt.normalize("র্\u200dযাব")) == ["র্\u200dয"]
+
+
+def test_sign_starts_word():
+    assert bt.sign_starts_word("স্যাচুরেশন িনোভেশন")
+    assert bt.sign_starts_word(bt.to_visual_order("কিশোর"))
+    for ok in ["কিশোর", "বাসা/হোল্ডিং: ৩/১", "(পূর্ব) কিশোর-কিশোরী", ""]:
+        assert not bt.sign_starts_word(ok)

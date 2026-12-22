@@ -123,3 +123,13 @@ _CONJUNCT = re.compile(f"{_CONSONANT}{NUKTA}?(?:{HASANT}{ZWJ}?{_CONSONANT}{NUKTA
 def conjuncts(text: str) -> list[str]:
     """All conjuncts in the text, in order. Example: লক্ষ্মী স্টেশন -> [ক্ষ্ম, স্ট]"""
     return _CONJUNCT.findall(text)
+
+
+# A vowel sign (or ্ ং ঃ ঁ) at the start of a word has no letter to belong to: a typo
+# (Wikipedia has some, e.g. "িনোভেশন") or a visual-order label in the wrong place.
+_SIGN_STARTS_WORD = re.compile("(?:^|(?<=[ /,:(-]))[\u0981-\u0983\u09be-\u09cd\u09d7]")
+
+
+def sign_starts_word(text: str) -> bool:
+    """True if some word starts with a vowel sign (never true for correct Unicode-order text)."""
+    return bool(_SIGN_STARTS_WORD.search(text))
