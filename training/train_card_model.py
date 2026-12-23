@@ -24,7 +24,7 @@ TRAIN_ARGS = dict(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="models/pretrained/yolov8s-pose.pt")
+    parser.add_argument("--model", default="models/pretrained/yolov8s-pose/yolov8s-pose.pt")
     parser.add_argument("--data", default="configs/card_pose.yaml")
     parser.add_argument("--name", default="card_pose_v1")
     args = parser.parse_args()
