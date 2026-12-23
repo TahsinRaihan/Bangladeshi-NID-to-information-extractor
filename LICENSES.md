@@ -28,6 +28,7 @@ Every library, model weight, font and data source we use must be listed here **b
 | PyYAML | Config files, including production | MIT | **Ships** |
 | PyTorch 2.16.0 / torchvision 0.29.2 | YOLO training (`.venv-yolo`) | BSD-3-Clause | Training only, not shipped |
 | onnx / onnxslim | YOLO export (`.venv-yolo`) | Apache-2.0 / MIT | Export only, not shipped; verify onnxslim at the pinned version |
+| requests 2.34.2 | Downloads in the corpus builder | Apache-2.0 | Not shipped |
 | zstandard 0.26.0 | Unpacking FriBiDi (`scripts/setup_fribidi.py`, Windows) | BSD-3-Clause | Not shipped |
 | python-multipart | File uploads in FastAPI | Apache-2.0 | **Ships** |
 | scikit-image, lmdb (py-lmdb), shapely, pyclipper | Imported by the PaddleOCR training code | BSD-3-Clause, OpenLDAP-2.8, BSD-3-Clause, MIT | Training only, not shipped; verify at the pinned versions |
