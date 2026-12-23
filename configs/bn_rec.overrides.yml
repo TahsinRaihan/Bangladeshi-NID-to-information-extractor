@@ -1,4 +1,5 @@
-# OUR changes to PaddleOCR's stock PP-OCRv5_mobile_rec.yml.
+# OUR changes to PaddleOCR's stock
+# configs/rec/PP-OCRv5/multi_language/devanagari_PP-OCRv5_mobile_rec.yaml (v3.8.0).
 # Bangla OCR Training Plan, Step 11.
 #
 # training/make_bn_rec_config.py merges this file on top of the stock config from
@@ -29,11 +30,15 @@ Optimizer:
     learning_rate: 0.0005     # for batch 128; scale with batch size
     warmup_epoch: 2
 
-# The merge script also sets these (they are inside lists in the stock file):
-#   Architecture.Head.head_list[NRTRHead].max_text_length = Global.max_text_length
-#   Eval.dataset.transforms[RecResizeImg].image_shape = [3, 48, 640]
+# The merge script also sets these. They are inside lists in the stock file, and the stock
+# YAML copies max_text_length (25) and the width (320) into them, so Global alone is not enough:
+#   Architecture.Head.head_list[NRTRHead].max_text_length
+#   Train.dataset.transforms[RecConAug].max_text_length / image_shape   (h, w, c order!)
+#   Eval.dataset.transforms[RecResizeImg].image_shape                    (c, h, w order)
 _list_overrides:
   nrtr_max_text_length: 70
+  train_concat_max_text_length: 70
+  train_concat_image_shape: [48, 640, 3]
   eval_image_shape: [3, 48, 640]
 
 Train:
