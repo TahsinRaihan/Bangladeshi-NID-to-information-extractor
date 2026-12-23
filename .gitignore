@@ -8,6 +8,12 @@ data/**
 !data/**/.gitkeep
 !data/README.md
 !data/corpora/SOURCES.md
+# Built word lists (public sources, attribution in data/corpora/SOURCES.md) and the damage preview.
+# NOT raw/ (Wikipedia parquet files are over GitHub's 100 MB limit; build_corpora re-downloads them).
+!data/corpora/*.txt
+!data/corpora/*.tsv
+!data/corpora/*.csv
+data/corpora/general_bn.txt
 models/**
 !models/**/
 !models/**/.gitkeep
@@ -22,6 +28,8 @@ third_party/
 *.jpg
 *.jpeg
 *.png
+# exception: synthetic damage preview (no real data)
+!data/samples/degrade_preview.png
 *.bmp
 *.tif
 *.tiff

@@ -3,7 +3,7 @@
 Every word list used to generate synthetic text must be listed here **before** it is used.
 Built by `data_gen/corpora/build_corpora.py` (Execution Plan Step 9, Bangla plan Step 4).
 
-The list files themselves are not committed. Only this record is. Downloads are pinned to exact
+The built list files are committed (except `general_bn.txt`); `raw/` downloads are not. Downloads are pinned to exact
 versions in `build_corpora.py`; their checksums are written to `data/corpora/raw/manifest.json`.
 
 **Never** use names or addresses taken from real NID cards in these lists.
@@ -16,7 +16,7 @@ versions in `build_corpora.py`; their checksums are written to `data/corpora/raw
 | [faruk/bengali-names-vs-gender](https://huggingface.co/datasets/faruk/bengali-names-vs-gender) (2,030 names) | `names_bn.txt`, rows kept **as-is** (only normalized), never mixed with other parts | AFL-3.0 | revision `ca5782a21d5111b3c8a8d0046c70c5e490bb3b02` | 2026-12-22 | "Bengali names: faruk/bengali-names-vs-gender (AFL-3.0)" |
 | [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia), `20231101.bn` (Bangla Wikipedia, 2 parquet files, ~345 MB) | `general_bn.txt` | CC BY-SA 3.0 / GFDL (Wikipedia text). Used only as training text, not redistributed | revision `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` (sha256 of both files checked) | 2026-12-22 | "Text from Bangla Wikipedia (bn.wikipedia.org), CC BY-SA" |
 
-## Output files (`data/corpora/`, not committed)
+## Output files (`data/corpora/`, committed except `general_bn.txt`)
 
 | File | What it holds | Target size | Built from | License |
 |---|---|---|---|---|
