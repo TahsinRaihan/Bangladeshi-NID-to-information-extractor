@@ -46,6 +46,7 @@ data_gen/templates/*
 # Generated files (rebuilt by script, never hand-edited)
 data_gen/ben_dict*.txt
 configs/bn_rec.yml
+configs/bn_rec_visual.yml
 
 # Virtual environments
 paddle_env/
