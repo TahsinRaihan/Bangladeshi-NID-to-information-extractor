@@ -1,0 +1,22 @@
+{
+  "variant": "test_back",
+  "card_class": "smart_back",
+  "test_only": true,
+  "note": "MADE-UP layout for laptop/GPU-day smoke tests only. Not based on a real card. Never used for real training.",
+  "size": [1600, 1009],
+  "background": "#EEF0E6",
+  "labels": [
+    {"text": "TEST CARD - NOT AN NID", "xy": [500, 40], "font": "en", "size_px": 44, "color": "#B00020"},
+    {"text": "ঠিকানা:", "xy": [80, 130], "font": "bn", "size_px": 34, "color": "#333333"},
+    {"text": "Blood Group:", "xy": [80, 440], "font": "en", "size_px": 30, "color": "#333333"},
+    {"text": "জন্মস্থান:", "xy": [700, 440], "font": "bn", "size_px": 34, "color": "#333333"},
+    {"text": "প্রদানের তারিখ:", "xy": [80, 520], "font": "bn", "size_px": 34, "color": "#333333"}
+  ],
+  "fields": {
+    "address_bn":  {"box": [80, 180, 1520, 400], "font": "bn", "size_px": 38, "color": "#111111", "max_lines": 3},
+    "blood_group": {"box": [330, 425, 520, 485], "font": "en", "size_px": 36, "color": "#C00000"},
+    "birth_place": {"box": [880, 425, 1520, 490], "font": "bn", "size_px": 38, "color": "#111111"},
+    "issue_date":  {"box": [400, 505, 900, 570], "font": "bn", "size_px": 38, "color": "#111111"},
+    "barcode":     {"box": [80, 620, 1520, 960]}
+  }
+}

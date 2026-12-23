@@ -1,0 +1,27 @@
+{
+  "variant": "test_front",
+  "card_class": "smart_front",
+  "test_only": true,
+  "note": "MADE-UP layout for laptop/GPU-day smoke tests only. Not based on a real card. Never used for real training.",
+  "size": [1600, 1009],
+  "background": "#E9EEF2",
+  "labels": [
+    {"text": "TEST CARD - NOT AN NID", "xy": [560, 60], "font": "en", "size_px": 52, "color": "#B00020"},
+    {"text": "নাম:", "xy": [560, 250], "font": "bn", "size_px": 34, "color": "#333333"},
+    {"text": "Name:", "xy": [560, 330], "font": "en", "size_px": 30, "color": "#333333"},
+    {"text": "পিতা:", "xy": [560, 410], "font": "bn", "size_px": 34, "color": "#333333"},
+    {"text": "মাতা:", "xy": [560, 490], "font": "bn", "size_px": 34, "color": "#333333"},
+    {"text": "Date of Birth:", "xy": [560, 580], "font": "en", "size_px": 30, "color": "#333333"},
+    {"text": "ID NO:", "xy": [560, 670], "font": "en", "size_px": 30, "color": "#333333"}
+  ],
+  "fields": {
+    "portrait":  {"box": [80, 220, 480, 720]},
+    "name_bn":   {"box": [700, 225, 1540, 295], "font": "bn", "size_px": 42, "color": "#111111"},
+    "name_en":   {"box": [700, 305, 1540, 370], "font": "en", "size_px": 36, "color": "#111111"},
+    "father_bn": {"box": [700, 385, 1540, 455], "font": "bn", "size_px": 40, "color": "#111111"},
+    "mother_bn": {"box": [700, 465, 1540, 535], "font": "bn", "size_px": 40, "color": "#111111"},
+    "dob":       {"box": [800, 555, 1300, 620], "font": "en", "size_px": 36, "color": "#C00000"},
+    "nid_no":    {"box": [700, 645, 1300, 715], "font": "en", "size_px": 42, "color": "#C00000"},
+    "signature": {"box": [80, 780, 700, 960]}
+  }
+}
