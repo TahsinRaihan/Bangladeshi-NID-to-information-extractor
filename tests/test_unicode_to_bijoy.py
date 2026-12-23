@@ -1,4 +1,4 @@
-"""Tests for data_gen/unicode_to_bijoy.py (Laptop prep Step 4). Needs bijoy-unicode (env-paddle)."""
+"""Tests for data_gen/unicode_to_bijoy.py (Bangla plan Step 5). Needs bijoy-unicode (env-paddle)."""
 
 import re
 from pathlib import Path

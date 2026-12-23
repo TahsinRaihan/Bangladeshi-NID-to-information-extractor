@@ -1,6 +1,6 @@
 """Draw Bangla test pages, one image per font, for a Bangla reader to check by eye.
 
-Laptop prep Step 1 / Execution Plan Step 10 / Bangla plan Step 5.
+Execution Plan Step 10 / Bangla plan Step 5.
 A font is only used for training data after a Bangla reader says its page looks right.
 
 Each page has two parts:
@@ -12,7 +12,7 @@ Plus 00_no_shaping.png: the same Part A drawn WITHOUT shaping, to show what brok
 
 All text is made up or is printed card wording. Never real card data, never real people's names.
 The test page needs one example of each shape; the long name/address lists for training live in
-data_gen/corpora/seeds/ (Laptop prep Step 3).
+data_gen/corpora/seeds/ (Bangla plan Step 4).
 
 Usage (inside env-paddle):
     python -m data_gen.render_test_page                       # all fonts in data_gen/fonts + Nirmala UI

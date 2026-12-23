@@ -1,5 +1,5 @@
 # English card lines (invented values). Own work. One line each; # = comment.
-# For the English/number font check (Laptop prep Step 4) and Execution Plan Step 17.
+# For the English/number font check (Execution Plan Steps 10 and 17).
 Name: MD. TANVIR AHMED    Date of Birth: 04 Oct 1988
 NID No: 123 456 7890    ID NO: 19882694812345678
 Place of Birth: CHATTAGRAM    Blood Group: B+    Issue Date: 15 Jan 2021

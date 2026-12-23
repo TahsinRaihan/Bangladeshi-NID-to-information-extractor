@@ -1,4 +1,4 @@
-"""Tests for data_gen/corpora/build_corpora.py (Laptop prep Step 3). No downloads needed."""
+"""Tests for data_gen/corpora/build_corpora.py (Bangla plan Step 4). No downloads needed."""
 
 import random
 import re

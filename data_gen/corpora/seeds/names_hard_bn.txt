@@ -1,6 +1,6 @@
 # Hard-case Bangla names, typed by hand. Own work. One name per line; lines starting with # are comments.
 # INVENTED combinations only: no real people, no names from real NID cards.
-# Used as hard-case seed text for the line generator (Laptop prep Steps 3 and 6).
+# Used as hard-case seed text for the line generator (Bangla plan Steps 4 and 6).
 # Muslim names: prefixes, double consonants, spelling variants, Arabic-origin clusters
 মোঃ আব্দুর রহিম খান
 মোছাঃ খুরশীদা খাতুন

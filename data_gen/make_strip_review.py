@@ -1,4 +1,4 @@
-"""Make review pages for the Bangla reader's 100-line check (Laptop prep Step 6).
+"""Make review pages for the Bangla reader's 100-line check (Bangla plan Step 6).
 
 Picks random lines from a label file and shows each image with its label typed under it
 (in a clean font), numbered. The reader checks that every label says exactly what the image

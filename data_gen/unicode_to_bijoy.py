@@ -1,6 +1,6 @@
 """Convert Unicode Bangla to Bijoy encoding so it can be drawn with SutonnyMJ.
 
-Bangla_OCR_Training_Plan.md Step 5, Laptop prep Step 4. The LABEL always stays Unicode;
+Bangla_OCR_Training_Plan.md Step 5. The LABEL always stays Unicode;
 only the drawn text is Bijoy.
 
 Uses the `bijoy-unicode` package (MIT, KovaPDF, pinned in requirements/env-paddle.txt).

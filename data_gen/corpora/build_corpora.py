@@ -1,4 +1,4 @@
-"""Build text corpora for synthetic data (Bangla_OCR_Training_Plan.md Step 4, Laptop prep Step 3).
+"""Build text corpora for synthetic data (Bangla_OCR_Training_Plan.md Step 4, Execution Plan Step 9).
 
 Outputs (data/corpora/, gitignored):
   names_bn.txt         Bangla full names (generated from name_parts.tsv + faruk list as-is)

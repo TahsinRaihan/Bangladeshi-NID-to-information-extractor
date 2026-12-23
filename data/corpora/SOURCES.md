@@ -1,7 +1,7 @@
 # Corpora Sources
 
 Every word list used to generate synthetic text must be listed here **before** it is used.
-Built by `data_gen/corpora/build_corpora.py` (Execution Plan Step 9, Bangla plan Step 4, Laptop prep Step 3).
+Built by `data_gen/corpora/build_corpora.py` (Execution Plan Step 9, Bangla plan Step 4).
 
 The list files themselves are not committed. Only this record is. Downloads are pinned to exact
 versions in `build_corpora.py`; their checksums are written to `data/corpora/raw/manifest.json`.

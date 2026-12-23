@@ -1,6 +1,6 @@
 """Draw a preview sheet of the damage effects, to check by eye that they look like real photos.
 
-Laptop prep Step 5. Rows:
+Execution Plan Step 13 / Bangla plan Step 6. Rows:
   - clean
   - each effect alone, at "light" strength (left) and "heavy" strength (right)
   - random_damage at light / medium / heavy, four random samples each
