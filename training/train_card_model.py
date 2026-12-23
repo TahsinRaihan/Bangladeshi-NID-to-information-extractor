@@ -27,11 +27,19 @@ def main() -> None:
     parser.add_argument("--model", default="models/pretrained/yolov8s-pose/yolov8s-pose.pt")
     parser.add_argument("--data", default="configs/card_pose.yaml")
     parser.add_argument("--name", default="card_pose_v1")
+    # smoke-test overrides (GPU day: --data data/synthetic_test/<set>/data.yaml --epochs 1 --name smoke)
+    parser.add_argument("--epochs", type=int, help=f"default {TRAIN_ARGS['epochs']}")
+    parser.add_argument("--batch", type=int, help=f"default {TRAIN_ARGS['batch']}")
+    parser.add_argument("--imgsz", type=int, help=f"default {TRAIN_ARGS['imgsz']}")
+    parser.add_argument("--device", help="e.g. 0 for the first GPU, cpu; default: Ultralytics picks")
+    parser.add_argument("--workers", type=int, help="data loader workers (0 if Windows hangs)")
     args = parser.parse_args()
 
     from ultralytics import YOLO  # imported here so the repo works without ultralytics installed
 
-    YOLO(args.model).train(data=args.data, project="runs/card_pose", name=args.name, **TRAIN_ARGS)
+    overrides = {k: v for k, v in vars(args).items()
+                 if k in ("epochs", "batch", "imgsz", "device", "workers") and v is not None}
+    YOLO(args.model).train(data=args.data, project="runs/card_pose", name=args.name, **{**TRAIN_ARGS, **overrides})
 
 
 if __name__ == "__main__":
