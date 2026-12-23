@@ -52,7 +52,9 @@ class TextRecognizer:
 class BanglaRecognizer(TextRecognizer):
     """Adds from_visual_order() (if enabled) and normalize() after decoding."""
 
-    def __init__(self, *args, visual_order_labels: bool = True, **kwargs) -> None:
+    def __init__(self, *args, visual_order_labels: bool, **kwargs) -> None:
+        # Required, no default: it must match how the shipped model was trained (pipeline.yaml
+        # bangla.visual_order_labels, set from the Stage 1 pilot). Reject anything but a real bool.
         raise NotImplementedError("Execution Plan Step 22 / Bangla plan Step 17")
 
 

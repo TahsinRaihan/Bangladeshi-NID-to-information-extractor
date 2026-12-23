@@ -15,7 +15,8 @@ reference:
   places: nid/resources/places_bbs.csv     # official place list for address checks (Step 23)
 
 bangla:
-  visual_order_labels: true               # TODO: set from the Stage 1 pilot result
+  visual_order_labels: null               # MUST be set to true/false from the Stage 1 pilot result
+                                          # (true = model trained with LABELS=visual). The loader refuses null.
 
 card:
   canonical_width: 1600
