@@ -11,7 +11,7 @@ Every library, model weight, font and data source we use must be listed here **b
 | onnxruntime | Production inference | MIT | |
 | OpenCV | Image processing, homography | Apache-2.0 | |
 | zxing-cpp | PDF417 barcode reading | Apache-2.0 | |
-| albumentations (original package) | Synthetic data damage | MIT | **Do not use `albumentationsx` (AGPL)** |
+| albumentations (original package) | Pinned in env-paddle; **not imported by our code** (`data_gen/degrade.py` uses OpenCV + numpy) | MIT | Can be removed from env-paddle. If ever used: **not `albumentationsx` (AGPL)** |
 | FastAPI / uvicorn | API service | MIT / BSD | |
 | rapidfuzz | Fuzzy matching | MIT | |
 | FriBiDi 1.0.18 (conda-forge build, `fribidi-0.dll`) | Turns on Pillow's Bangla text shaping on Windows, for synthetic data only | LGPL-2.1-or-later | Loaded as a separate DLL by `scripts/setup_fribidi.py` + `data_gen/text_render.py`. Not committed, not shipped in production |
@@ -23,4 +23,12 @@ Every library, model weight, font and data source we use must be listed here **b
 | nuhil/bangladesh-geocode @708b2db (BBS via UN OCHA HDX; GeoNames post codes) | Places and post codes for synthetic text; later `nid/resources/places_bbs.csv` | MIT; underlying data CC BY-IGO and CC BY 4.0 (attribution) | Details in `data/corpora/SOURCES.md`. **Ships** at runtime later (Step 11), so the attribution must ship too |
 | faruk/bengali-names-vs-gender @ca5782a | Bangla names for synthetic text | AFL-3.0 | Synthetic data only, not shipped |
 | Bangla Wikipedia (wikimedia/wikipedia 20231101.bn @b04c8d1) | General Bangla text lines for synthetic data | CC BY-SA 3.0 / GFDL | Training text only, not redistributed, not shipped |
+| Pillow 13.0.0 | Drawing synthetic images | MIT-CMU (HPND) | Training data only (`.venv-paddle`); verify at the pinned version |
+| numpy 2.3.5 | Everywhere, including production | BSD-3-Clause | **Ships** |
+| PyYAML | Config files, including production | MIT | **Ships** |
+| PyTorch 2.16.0 / torchvision 0.29.2 | YOLO training (`.venv-yolo`) | BSD-3-Clause | Training only, not shipped |
+| onnx / onnxslim | YOLO export (`.venv-yolo`) | Apache-2.0 / MIT | Export only, not shipped; verify onnxslim at the pinned version |
+| zstandard 0.26.0 | Unpacking FriBiDi (`scripts/setup_fribidi.py`, Windows) | BSD-3-Clause | Not shipped |
+| python-multipart | File uploads in FastAPI | Apache-2.0 | **Ships** |
+| scikit-image, lmdb (py-lmdb), shapely, pyclipper | Imported by the PaddleOCR training code | BSD-3-Clause, OpenLDAP-2.8, BSD-3-Clause, MIT | Training only, not shipped; verify at the pinned versions |
 | bnunicodenormalizer (if used) | Bangla normalization | TBD | Verify before use |
