@@ -13,7 +13,6 @@ data/**
 !data/corpora/*.txt
 !data/corpora/*.tsv
 !data/corpora/*.csv
-data/corpora/general_bn.txt
 models/**
 !models/**/
 !models/**/.gitkeep

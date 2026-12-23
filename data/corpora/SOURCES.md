@@ -3,7 +3,7 @@
 Every word list used to generate synthetic text must be listed here **before** it is used.
 Built by `data_gen/corpora/build_corpora.py` (Execution Plan Step 9, Bangla plan Step 4).
 
-The built list files are committed (except `general_bn.txt`); `raw/` downloads are not. Downloads are pinned to exact
+The built list files are committed; `raw/` downloads are not (over GitHub's 100 MB limit). Downloads are pinned to exact
 versions in `build_corpora.py`; their checksums are written to `data/corpora/raw/manifest.json`.
 
 **Never** use names or addresses taken from real NID cards in these lists.
@@ -14,9 +14,9 @@ versions in `build_corpora.py`; their checksums are written to `data/corpora/raw
 |---|---|---|---|---|---|
 | [nuhil/bangladesh-geocode](https://github.com/nuhil/bangladesh-geocode) (divisions, districts, upazilas, unions, city corporations, postcodes CSV) | `places_bn.txt`, `places_bbs.csv`, address places and post codes, village roots | MIT (repo). Its own sources: BBS geocodes via [UN OCHA HDX COD-AB](https://data.humdata.org/dataset/cod-ab-bgd), CC BY-IGO; post codes from [GeoNames](https://download.geonames.org/export/zip/), CC BY 4.0 | commit `708b2db722bef3d79776f43551e01ac03d999fd3` | 2026-12-22 | "Bangladesh geocode data: nuhil/bangladesh-geocode (MIT); Bangladesh Bureau of Statistics via UN OCHA HDX (CC BY-IGO); GeoNames (CC BY 4.0)" |
 | [faruk/bengali-names-vs-gender](https://huggingface.co/datasets/faruk/bengali-names-vs-gender) (2,030 names) | `names_bn.txt`, rows kept **as-is** (only normalized), never mixed with other parts | AFL-3.0 | revision `ca5782a21d5111b3c8a8d0046c70c5e490bb3b02` | 2026-12-22 | "Bengali names: faruk/bengali-names-vs-gender (AFL-3.0)" |
-| [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia), `20231101.bn` (Bangla Wikipedia, 2 parquet files, ~345 MB) | `general_bn.txt` | CC BY-SA 3.0 / GFDL (Wikipedia text). Used only as training text, not redistributed | revision `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` (sha256 of both files checked) | 2026-12-22 | "Text from Bangla Wikipedia (bn.wikipedia.org), CC BY-SA" |
+| [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia), `20231101.bn` (Bangla Wikipedia, 2 parquet files, ~345 MB) | `general_bn.txt` | CC BY-SA 3.0 / GFDL (Wikipedia text). `general_bn.txt` is redistributed in this repo **under CC BY-SA 3.0** (that file only; it keeps this license, https://creativecommons.org/licenses/by-sa/3.0/). Lines were cut from articles and filtered (Bangla only, max 70 characters) | revision `b04c8d1ceb2f5cd4588862100d08de323dccfbaa` (sha256 of both files checked) | 2026-12-22 | "Text from Bangla Wikipedia (bn.wikipedia.org), CC BY-SA" |
 
-## Output files (`data/corpora/`, committed except `general_bn.txt`)
+## Output files (`data/corpora/`, committed)
 
 | File | What it holds | Target size | Built from | License |
 |---|---|---|---|---|

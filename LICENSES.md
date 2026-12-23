@@ -22,7 +22,7 @@ Every library, model weight, font and data source we use must be listed here **b
 | pyarrow 27.0.0 | Reads the Bangla Wikipedia parquet files (corpus builder only) | Apache-2.0 | `.venv-paddle` only, not shipped |
 | nuhil/bangladesh-geocode @708b2db (BBS via UN OCHA HDX; GeoNames post codes) | Places and post codes for synthetic text; later `nid/resources/places_bbs.csv` | MIT; underlying data CC BY-IGO and CC BY 4.0 (attribution) | Details in `data/corpora/SOURCES.md`. **Ships** at runtime later (Step 11), so the attribution must ship too |
 | faruk/bengali-names-vs-gender @ca5782a | Bangla names for synthetic text | AFL-3.0 | Synthetic data only, not shipped |
-| Bangla Wikipedia (wikimedia/wikipedia 20231101.bn @b04c8d1) | General Bangla text lines for synthetic data | CC BY-SA 3.0 / GFDL | Training text only, not redistributed, not shipped |
+| Bangla Wikipedia (wikimedia/wikipedia 20231101.bn @b04c8d1) | General Bangla text lines for synthetic data | CC BY-SA 3.0 / GFDL | `data/corpora/general_bn.txt` (60k lines) is published in this public repo under CC BY-SA 3.0, credit in `data/corpora/SOURCES.md`; that file must keep CC BY-SA. Not shipped in the product |
 | Pillow 13.0.0 | Drawing synthetic images | MIT-CMU (HPND) | Training data only (`.venv-paddle`); verify at the pinned version |
 | numpy 2.3.5 | Everywhere, including production | BSD-3-Clause | **Ships** |
 | PyYAML | Config files, including production | MIT | **Ships** |
