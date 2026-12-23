@@ -9,7 +9,7 @@ Every effect takes rng (numpy Generator), so the same seed gives the same image.
 Written with OpenCV + numpy only, so results don't change with albumentations versions.
 
 Most important first for text lines: low resolution, blur, glare/lamination haze,
-JPEG, uneven light/shadow, noise, fading. Keep ~20% of samples clean.
+JPEG, uneven light/shadow, noise, fading. About 10% of samples stay clean (LEVEL_MIX).
 """
 
 from __future__ import annotations

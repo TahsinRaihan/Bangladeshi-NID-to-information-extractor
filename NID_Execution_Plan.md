@@ -406,7 +406,7 @@ In short:
 - Generate **text-line images directly**, not full cards: 50,000 pilot, then **400,000** full, plus 5,000 synthetic val.
 - Text mix: names 30%, address lines 30%, short fields 10%, coverage text 15%, hard cases 15%.
 - 70% of lines in the 2–3 fonts closest to real card print, 30% in other fonts.
-- Damage that matches phone photos: low resolution, blur, glare/lamination haze, JPEG, uneven light. About 20% stay clean.
+- Damage that matches phone photos: low resolution, blur, glare/lamination haze, JPEG, uneven light. About 10% stay clean (`LEVEL_MIX` in `data_gen/degrade.py`: 10% clean, 25% light, 40% medium, 25% heavy).
 - Add **50,000 crops cut by the YOLO field model** from synthetic cards (needs Step 15 done first).
 - Labels in PaddleOCR format (`path<TAB>text`, UTF-8 no BOM, LF). Max **68** characters per label (`max_text_length` 70 − 2, see the Bangla plan Step 10).
 - `check_labels.py` and `check_coverage.py` must pass before any training.
