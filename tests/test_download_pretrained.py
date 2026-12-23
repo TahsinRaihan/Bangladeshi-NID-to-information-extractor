@@ -36,3 +36,21 @@ def test_tar_is_unpacked(tmp_path):
 def test_model_lists_point_to_pinned_names():
     assert "devanagari_PP-OCRv5_mobile_rec" in dp.PADDLE_MODELS
     assert all(url.startswith("https://") for url in {**dp.YOLO_MODELS, **dp.PADDLE_MODELS}.values())
+
+
+def test_pinned_file_with_wrong_hash_stops(tmp_path, monkeypatch):
+    src = tmp_path / "weights.pdparams"
+    src.write_bytes(b"abc")
+    monkeypatch.setitem(dp.PINNED_SHA256, "m/weights.pdparams", "0" * 64)
+    try:
+        dp.fetch("m", src.as_uri(), tmp_path / "out")
+    except SystemExit as e:
+        assert "m/weights.pdparams" in str(e)
+    else:
+        raise AssertionError("mismatch did not stop")
+
+
+def test_every_main_model_has_a_pinned_hash():
+    pinned_dirs = {k.split("/", 1)[0] for k in dp.PINNED_SHA256}
+    assert set(dp.YOLO_MODELS) | set(dp.PADDLE_MODELS) <= pinned_dirs
+    assert all(len(h) == 64 for h in dp.PINNED_SHA256.values())

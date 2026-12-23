@@ -1,7 +1,8 @@
 """Download the pretrained starting models ONCE and pin them (Execution Plan Step 3).
 
 Everything lands in models/pretrained/<name>/ (gitignored, back it up).
-After a download, copy the printed name, size and sha256 into models/MODELS.md.
+Every file is checked against PINNED_SHA256 (the run stops on a mismatch); already-downloaded
+files are checked too, so re-running it is the way to verify a copy (e.g. on the GPU PC).
 Production must never download models at runtime.
 
   Name                              Env         Used for
@@ -51,6 +52,39 @@ PADDLE_FALLBACK = {
     "PP-OCRv5_mobile_rec": f"{_PADDLE_TRAIN}/PP-OCRv5_mobile_rec_pretrained.pdparams",
 }
 
+# Full sha256 of the files we trained and tested with (path relative to models/pretrained/).
+# fetch() stops on any mismatch, so a changed upstream file can never slip in unnoticed.
+# The fallback model was never downloaded: pin it here the first time it is.
+PINNED_SHA256 = {
+    "yolov8s-pose/yolov8s-pose.pt": "234314cd8baf62616791aceb9ea6ad5c19f26cf6c0d8f3a1bfce1e23b186cfb3",
+    "yolov8s/yolov8s.pt": "1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a",
+    "devanagari_PP-OCRv5_mobile_rec/devanagari_PP-OCRv5_mobile_rec_pretrained.pdparams":
+        "5bd72af493e097f835ab13c70ae5168f75ff0504a432cc4313dfec5f22a57a83",
+    "en_PP-OCRv5_mobile_rec_onnx/en_PP-OCRv5_mobile_rec_onnx_infer/inference.onnx":
+        "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "en_PP-OCRv5_mobile_rec_onnx/en_PP-OCRv5_mobile_rec_onnx_infer/inference.yml":
+        "27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067",
+    "PP-OCRv5_mobile_det_onnx/PP-OCRv5_mobile_det_onnx_infer/inference.onnx":
+        "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+    "PP-OCRv5_mobile_det_onnx/PP-OCRv5_mobile_det_onnx_infer/inference.yml":
+        "98069072e1b6b37d727fd9d9f11725faa46d6ea0de012f2ed26caea011c37699",
+}
+
+
+def verify(files: list[Path], out_dir: Path) -> None:
+    """Stop if a pinned file's sha256 differs. Unpinned files are only reported."""
+    bad = []
+    for p in files:
+        rel = p.relative_to(out_dir).as_posix()
+        got = sha256(p)
+        want = PINNED_SHA256.get(rel)
+        status = "ok" if got == want else ("NOT PINNED" if want is None else "MISMATCH")
+        print(f"       {rel}  {p.stat().st_size:,} bytes  sha256 {got}  [{status}]")
+        if want is not None and got != want:
+            bad.append(rel)
+    if bad:
+        raise SystemExit(f"sha256 mismatch (do not use these files): {', '.join(bad)}")
+
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -81,8 +115,7 @@ def fetch(name: str, url: str, out_dir: Path) -> list[Path]:
     # skip hidden leftovers some archives carry (e.g. .cache/huggingface, .gitattributes)
     files = sorted(p for p in target.rglob("*")
                    if p.is_file() and not any(part.startswith(".") for part in p.relative_to(target).parts))
-    for p in files:
-        print(f"       {p.relative_to(out_dir)}  {p.stat().st_size:,} bytes  sha256 {sha256(p)}")
+    verify(files, out_dir)
     return files
 
 
