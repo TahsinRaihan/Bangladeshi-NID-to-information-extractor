@@ -3,7 +3,7 @@
 onnxruntime==1.32.0
 numpy==2.3.5
 opencv-python-headless    # pin after first install
-zxing-cpp                 # pin after first install
+zxing-cpp==3.2.2          # PDF417 reader (nid/barcode.py)
 rapidfuzz                 # pin after first install
 pyyaml                    # pin after first install
 fastapi                   # pin after first install
