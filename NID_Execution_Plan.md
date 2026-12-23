@@ -705,7 +705,7 @@ On rejection:
 2. Load all ONNX models **once** at startup. Use `onnxruntime` CPU with thread count tuned per node.
 3. Images stay in memory only. Never write them to disk. Delete buffers after the response.
 4. Logs contain request ID, timings, flags, model versions. **No names, numbers, or images in logs.**
-5. `Dockerfile` based on `python:3.11-slim` with `env-serve` requirements and the `models/` folder copied in.
+5. `Dockerfile` based on `python:3.12-slim` (same Python as the pinned envs) with `env-serve` requirements and the `models/` folder copied in.
 6. Load test: target p95 ≤ 1.5 s per card at the expected peak load, on the chosen CPU node size.
 
 ### Step 29. App integration
