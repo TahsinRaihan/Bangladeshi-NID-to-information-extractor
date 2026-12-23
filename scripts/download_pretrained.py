@@ -78,7 +78,9 @@ def fetch(name: str, url: str, out_dir: Path) -> list[Path]:
                     tar.extractall(target, filter="data")  # "data" blocks paths outside target
             else:
                 shutil.move(str(tmp_file), target / filename)
-    files = sorted(p for p in target.rglob("*") if p.is_file())
+    # skip hidden leftovers some archives carry (e.g. .cache/huggingface, .gitattributes)
+    files = sorted(p for p in target.rglob("*")
+                   if p.is_file() and not any(part.startswith(".") for part in p.relative_to(target).parts))
     for p in files:
         print(f"       {p.relative_to(out_dir)}  {p.stat().st_size:,} bytes  sha256 {sha256(p)}")
     return files
