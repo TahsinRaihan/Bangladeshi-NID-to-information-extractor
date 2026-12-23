@@ -8,6 +8,11 @@ boxes do not cut off text.
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
+
+# Absolute, so Ultralytics does not nest a relative project under runs/detect/ (it would give
+# runs/detect/runs/fields/...). Weights land at runs/fields/<name>/weights/best.pt.
+RUNS = Path(__file__).resolve().parent.parent / "runs" / "fields"
 
 TRAIN_ARGS = dict(
     imgsz=1024,        # text boxes are small
@@ -41,7 +46,7 @@ def main() -> None:
 
     overrides = {k: v for k, v in vars(args).items()
                  if k in ("epochs", "batch", "imgsz", "device", "workers") and v is not None}
-    YOLO(args.model).train(data=args.data, project="runs/fields", name=args.name, **{**TRAIN_ARGS, **overrides})
+    YOLO(args.model).train(data=args.data, project=str(RUNS), name=args.name, **{**TRAIN_ARGS, **overrides})
 
 
 if __name__ == "__main__":

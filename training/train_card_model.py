@@ -7,6 +7,11 @@ Checks on real val: class >= 99%, corner error <= 1% of card width, upright afte
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
+
+# Absolute, so Ultralytics does not nest a relative project under runs/pose/ (it would give
+# runs/pose/runs/card_pose/...). Weights land at runs/card_pose/<name>/weights/best.pt.
+RUNS = Path(__file__).resolve().parent.parent / "runs" / "card_pose"
 
 TRAIN_ARGS = dict(
     imgsz=640,
@@ -39,7 +44,7 @@ def main() -> None:
 
     overrides = {k: v for k, v in vars(args).items()
                  if k in ("epochs", "batch", "imgsz", "device", "workers") and v is not None}
-    YOLO(args.model).train(data=args.data, project="runs/card_pose", name=args.name, **{**TRAIN_ARGS, **overrides})
+    YOLO(args.model).train(data=args.data, project=str(RUNS), name=args.name, **{**TRAIN_ARGS, **overrides})
 
 
 if __name__ == "__main__":
