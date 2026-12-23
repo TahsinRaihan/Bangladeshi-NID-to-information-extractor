@@ -38,11 +38,14 @@ case "$STAGE" in
       Train.sampler.first_bs=32 "$@"
     ;;
   pilot)
-    # Stage 1: 50k lines, 10 epochs. Run once with Unicode-order labels and once with visual order
+    # Stage 1: 50k lines, 10 epochs (~3,900 steps at batch 128). Run once with Unicode-order labels
+    # and once with visual order. Evaluate every 400 steps (the config's 2,000 would give only one
+    # evaluation, so best_accuracy would be a mid-run model).
     python "$PADDLE/tools/train.py" -c "$CFG" -o \
       "Train.dataset.label_file_list=[./data/ocr/synth/synth_pilot$SUFFIX.txt]" \
       "Eval.dataset.label_file_list=[./data/ocr/synth/synth_val$SUFFIX.txt]" \
-      Global.epoch_num=10 Global.save_model_dir=./output/bn_rec_pilot$SUFFIX "$@"
+      Global.epoch_num=10 "Global.eval_batch_step=[0,400]" \
+      Global.save_model_dir=./output/bn_rec_pilot$SUFFIX "$@"
     ;;
   main)
     # Stage 2: 400k synthetic + 50k YOLO crops, ~30 epochs.
