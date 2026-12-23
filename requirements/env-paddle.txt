@@ -12,6 +12,7 @@ paddle2onnx==2.1.0        # Windows: cannot load with paddle 3.3.1 ("procedure c
                           # Only needed to export OUR Bangla model; English rec + text det come as official ONNX.
                           # Export on Linux, or in a separate export env with an older paddlepaddle (test first).
 onnx==1.17.0
+onnxruntime==1.32.0       # Bangla ONNX parity check (training/export_onnx.py) and eval/evaluate_rec.py; same as env-yolo
 numpy==2.3.5
 
 # Needed by the PaddleOCR v3.8.0 TRAINING code (third_party/PaddleOCR imports them at load).
