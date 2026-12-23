@@ -12,4 +12,6 @@ opencv-python==5.1.0.95
 numpy==2.3.5
 onnx==1.24.0           # needed for export
 onnxruntime==1.32.0    # to check exported ONNX models (same version as env-serve)
+onnxslim>=0.1.82,<0.2  # export(simplify=True) needs >=0.1.82 and would pip-install it mid-export otherwise.
+                       # GPU PC: replace with the exact version pip installs (pip show onnxslim).
 PyYAML==6.0.5
