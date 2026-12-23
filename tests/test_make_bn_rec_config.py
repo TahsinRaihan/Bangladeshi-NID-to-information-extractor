@@ -69,6 +69,7 @@ def test_unknown_list_override_is_an_error():
 
 @pytest.mark.parametrize("break_it, message", [
     (lambda c: c["Global"].update(max_text_length=80), "image width"),
+    (lambda c: c["Global"].update(max_text_length=69), "start/end tokens"),
     (lambda c: c["Train"]["dataset"]["transforms"][1]["RecConAug"].update(max_text_length=25), "RecConAug.max_text_length"),
     (lambda c: c["Train"]["sampler"].update(scales=[[320, 32]]), "scales"),
     (lambda c: c["Global"].update(checkpoints="./output/x"), "checkpoints"),

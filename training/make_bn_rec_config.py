@@ -15,7 +15,8 @@ Merge rules:
       Architecture.Head.head_list[NRTRHead].max_text_length
       Train.dataset.transforms[RecConAug].max_text_length / image_shape
       Eval.dataset.transforms[RecResizeImg].image_shape
-  - validate() checks that all of these agree before anything is written
+  - validate() checks that all of these agree before anything is written, and that
+    max_text_length - 2 >= MAX_LABEL_LEN (the NRTR head silently drops longer labels)
 
 Usage:
   python training/make_bn_rec_config.py                 # Unicode-order labels (ben_dict.txt)
@@ -28,9 +29,15 @@ import argparse
 import copy
 from pathlib import Path
 
+import sys
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from nid.bangla_text import MAX_LABEL_LEN  # noqa: E402
 STOCK = Path("third_party/PaddleOCR/configs/rec/PP-OCRv5/multi_language/devanagari_PP-OCRv5_mobile_rec.yaml")
 OVERRIDES = Path("configs/bn_rec.overrides.yml")
 OUT = Path("configs/bn_rec.yml")
@@ -115,6 +122,9 @@ def validate(cfg: dict, root: Path = REPO_ROOT, check_files: bool = True) -> Non
     width = eval_shape[2]
     if max_len > width // 8 - 10:
         problems.append(f"max_text_length {max_len} > image width {width} / 8 - 10")
+    if MAX_LABEL_LEN > max_len - 2:  # NRTR adds start/end tokens and drops labels >= max_len - 1
+        problems.append(f"labels may be {MAX_LABEL_LEN} characters but max_text_length {max_len} only fits "
+                        f"{max_len - 2} (NRTR start/end tokens); PaddleOCR would drop the rest silently")
     if list(g["d2s_train_image_shape"]) != list(eval_shape):
         problems.append(f"d2s_train_image_shape {g['d2s_train_image_shape']} != eval image_shape {eval_shape}")
 
