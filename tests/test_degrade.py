@@ -182,3 +182,42 @@ def test_sharpen_adds_halo():
     img = text_strip()
     out = d.sharpen(img, amount=(1.5, 1.5), rng=rng())
     assert out.max() >= img.max() and out.min() <= img.min()
+
+
+# ---------------------------------------------------------------- perspective_scene (Execution Plan Step 12)
+
+def _marked_card() -> np.ndarray:
+    """Gray card with a red top-left patch and a blue top-right patch, to check corner order."""
+    card = np.full((101, 160, 3), 128, np.uint8)
+    card[:20, :20] = (255, 0, 0)
+    card[:20, -20:] = (0, 0, 255)
+    return card
+
+
+def _signed_area(pts: np.ndarray) -> float:
+    x, y = pts[:, 0], pts[:, 1]
+    return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_perspective_scene_corners_in_card_order(seed):
+    bg = np.zeros((300, 400, 3), np.uint8)
+    scene, corners = d.perspective_scene(_marked_card(), bg, rng=np.random.default_rng(seed))
+    assert scene.shape == bg.shape and scene.dtype == np.uint8
+    assert corners.shape == (4, 2)
+    assert (corners >= 0).all() and (corners[:, 0] <= 399).all() and (corners[:, 1] <= 299).all()
+    # clockwise in image coordinates (y down) = not mirrored
+    assert _signed_area(corners) > 0
+    # the pixel just inside corner 0 is red (card top-left), inside corner 1 is blue (top-right)
+    center = corners.mean(axis=0)
+    for k, color in [(0, (255, 0, 0)), (1, (0, 0, 255))]:
+        x, y = (corners[k] + 0.08 * (center - corners[k])).round().astype(int)
+        assert tuple(int(v) for v in scene[y, x]) == pytest.approx(color, abs=40)
+
+
+def test_perspective_scene_is_repeatable_and_keeps_background():
+    bg = np.full((240, 320, 3), 7, np.uint8)
+    a = d.perspective_scene(_marked_card(), bg, rng=np.random.default_rng(3))
+    b = d.perspective_scene(_marked_card(), bg, rng=np.random.default_rng(3))
+    assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1])
+    assert (a[0] == 7).all(axis=2).any()  # some background is still visible

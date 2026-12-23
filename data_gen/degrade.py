@@ -268,12 +268,61 @@ def scratches(img: np.ndarray, lines: tuple[int, int] = (1, 5), smudges: tuple[i
     return _to_uint8(f)
 
 
-def perspective_scene(card: np.ndarray, background: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def perspective_scene(card: np.ndarray, background: np.ndarray, *, max_tilt_deg: float = 35.0,
+                      scale: Range = (0.3, 0.9),
+                      rng: np.random.Generator | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Paste a flat card on a background with tilt (<=35 deg), any rotation, scale 30-90%.
 
-    Returns (scene image, 4 corners in card order). Execution Plan Step 12.
+    The card is tilted in 3D around a random axis and seen through a pinhole camera, then
+    turned by any angle in the image plane (upside-down and sideways cards happen).
+    scale: the card's long side as a share of the background's short side.
+
+    Returns (scene image, 4 corners in CARD order: top-left, top-right, bottom-right,
+    bottom-left of the card itself, whatever way up it lies). Execution Plan Step 12.
     """
-    raise NotImplementedError
+    _check(card)
+    _check(background)
+    if card.ndim != background.ndim:
+        raise ValueError("card and background must both be gray or both be RGB")
+    rng = _rng(rng)
+    bh, bw = background.shape[:2]
+    h, w = card.shape[:2]
+    src = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float64)
+
+    # card in 3D, centered, long side = s
+    s = rng.uniform(*scale) * min(bh, bw)
+    pts = (src - [(w - 1) / 2, (h - 1) / 2]) * (s / max(w, h))
+    tilt = math.radians(rng.uniform(0, max_tilt_deg))
+    axis = rng.uniform(0, 2 * math.pi)
+    ax, ay = math.cos(axis), math.sin(axis)
+    # rotate (x, y, 0) by `tilt` around the in-plane axis (ax, ay, 0) (Rodrigues formula)
+    d = pts[:, 0] * ax + pts[:, 1] * ay                      # part along the axis
+    px, py = pts[:, 0] - d * ax, pts[:, 1] - d * ay          # part across the axis
+    x3 = d * ax + px * math.cos(tilt)
+    y3 = d * ay + py * math.cos(tilt)
+    z3 = (ax * pts[:, 1] - ay * pts[:, 0]) * math.sin(tilt)
+    focal = s * rng.uniform(1.0, 2.0)                        # phone-like field of view
+    proj = np.stack([x3, y3], axis=1) * (focal / (focal + z3))[:, None]
+
+    # any in-plane rotation, then shrink if needed and place fully inside the background
+    turn = rng.uniform(0, 2 * math.pi)
+    c, sn = math.cos(turn), math.sin(turn)
+    proj = proj @ np.array([[c, sn], [-sn, c]])
+    span = proj.max(axis=0) - proj.min(axis=0)
+    fit = min(1.0, 0.96 * bw / span[0], 0.96 * bh / span[1])
+    proj *= fit
+    lo, hi = proj.min(axis=0), proj.max(axis=0)
+    margin_x, margin_y = bw - 1 - (hi[0] - lo[0]), bh - 1 - (hi[1] - lo[1])
+    dst = proj - lo + [rng.uniform(0, margin_x), rng.uniform(0, margin_y)]
+    dst = dst.astype(np.float32)
+
+    homography = cv2.getPerspectiveTransform(src.astype(np.float32), dst)
+    warped = cv2.warpPerspective(card, homography, (bw, bh), flags=cv2.INTER_AREA
+                                 if fit * s < max(w, h) else cv2.INTER_LINEAR)
+    mask = cv2.warpPerspective(np.full((h, w), 255, np.uint8), homography, (bw, bh))
+    alpha = _per_pixel(mask.astype(np.float32) / 255.0, background)
+    scene = background.astype(np.float32) * (1 - alpha) + warped.astype(np.float32) * alpha
+    return _to_uint8(scene), dst
 
 
 EFFECTS = {
