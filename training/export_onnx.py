@@ -136,16 +136,23 @@ def parity_yolo(original: str, onnx_path: str, samples: str, imgsz: int, limit: 
     from ultralytics import YOLO
 
     pt, ox = YOLO(original), YOLO(onnx_path)
-    same, worst = 0, 0.0
+    same, worst, count_mismatch = 0, 0.0, 0
     images = _sample_images(samples, limit)
+    # Both on CPU, and the .pt model gets the SAME square letterbox as the fixed-size ONNX model
+    # (rect=False). Otherwise Ultralytics pads the .pt input to the smallest stride multiple and the
+    # two models see different pixels, which looks like a parity failure but is not an export bug.
+    opts = dict(imgsz=imgsz, device="cpu", verbose=False)
     for path in images:
-        a = _yolo_rows(pt.predict(str(path), imgsz=imgsz, verbose=False)[0])
-        b = _yolo_rows(ox.predict(str(path), imgsz=imgsz, verbose=False)[0])
+        a = _yolo_rows(pt.predict(str(path), rect=False, **opts)[0])
+        b = _yolo_rows(ox.predict(str(path), **opts)[0])
         if a.shape == b.shape and np.array_equal(a[:, 0], b[:, 0]):
             diff = float(np.abs(a[:, 1:] - b[:, 1:]).max()) if len(a) else 0.0
             worst = max(worst, diff)
             same += diff <= max_px
-    return {"images": len(images), "same": same, "share": same / len(images), "worst_px": worst}
+        else:  # a borderline box kept by one model only (common for a 1-epoch smoke model)
+            count_mismatch += 1
+    return {"images": len(images), "same": same, "share": same / len(images), "worst_px": worst,
+            "detection_count_or_class_mismatch": count_mismatch}
 
 
 def rec_input(img: np.ndarray, height: int = REC_HEIGHT, max_width: int = REC_MAX_WIDTH) -> np.ndarray:
