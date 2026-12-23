@@ -58,3 +58,32 @@ def test_bad_label_line_is_an_error(tmp_path):
     (tmp_path / "l.txt").write_text("no tab here\n", encoding="utf-8")
     with pytest.raises(ValueError, match="TAB"):
         er.read_label_file(tmp_path / "l.txt")
+
+
+def test_infer_rec_output_drops_score_and_maps_paths(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "ocr").mkdir(parents=True)
+    pred = tmp_path / "p.txt"
+    pred.write_text("./data/ocr/synth/images/val_000001.jpg\tকি\t0.98\n"
+                    "./other/val_000002.jpg\t\t0.0\n", encoding="utf-8")
+    preds = er.read_pred_file(pred)
+    assert preds["./data/ocr/synth/images/val_000001.jpg"] == "কি"
+    labels = {"synth/images/val_000001.jpg": "কি", "synth/images/val_000002.jpg": "বর",
+              "synth/images/val_000003.jpg": "না"}
+    got = er.align_paths(labels, preds, "data/ocr")
+    assert got == {"synth/images/val_000001.jpg": "কি", "synth/images/val_000002.jpg": ""}
+
+
+def test_two_column_prediction_text_that_looks_like_a_number_is_kept(tmp_path):
+    (tmp_path / "p.txt").write_text("a.jpg\t১২৩\n", encoding="utf-8")
+    assert er.read_pred_file(tmp_path / "p.txt") == {"a.jpg": "১২৩"}
+
+
+def test_targets_pass_and_fail():
+    pairs = [("মোছাঃ ফাতেমা", "মোছাঃ ফাতেমা")] * 9 + [("করিম", "কবির")]
+    m = er.evaluate_pairs(pairs, ["name_bn"] * 10)
+    assert m["by_kind"]["name_bn"]["exact"] == 90 and m["targets"]["name_bn"] == "pass"  # CER 2/112 = 1.8%
+    assert er.evaluate_pairs(pairs[-1:], ["father_bn"])["targets"]["father_bn"] == "FAIL"
+    m = er.evaluate_pairs([("১২/০৩/২০২২", "১২/০৩/২০২২")], ["issue_date"])
+    assert m["targets"]["issue_date"] == "pass"
+    assert er.evaluate_pairs([("x", "x")], ["hard"])["targets"]["hard"] is None
