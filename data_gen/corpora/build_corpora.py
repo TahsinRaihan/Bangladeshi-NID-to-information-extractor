@@ -391,7 +391,10 @@ def fake_village(places: Places | None = None, upazila_id: str | None = None,
         root = rng.choice([u for u in unions if " " not in u] or VILLAGE_ROOTS)
     else:
         root = fake_name(rng=rng)[0].split()[-1]
-    village = root + rng.choice(VILLAGE_ENDINGS)
+    # a union name like ঘড়িয়ালডাঙ্গা already has an ending: do not make ঘড়িয়ালডাঙ্গাডাঙ্গা
+    # (compare normalized: ড় can be stored as one or two code points)
+    has_ending = normalize(root).endswith(tuple(normalize(e) for e in VILLAGE_ENDINGS))
+    village = root if has_ending else root + rng.choice(VILLAGE_ENDINGS)
     if rng.random() < 0.15:
         village = f"{rng.choice(DIRECTIONS)} {village}"
     return village

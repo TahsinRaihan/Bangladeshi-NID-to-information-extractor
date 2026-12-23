@@ -149,3 +149,15 @@ def test_line_chunks_max_length():
 ])
 def test_good_general_line(line, ok):
     assert bc.good_general_line(bc.normalize(line)) is ok  # real lines are always normalized first
+
+
+def test_fake_village_does_not_double_an_ending():
+    places = tiny_places()
+    places.unions["11"] = [bt.normalize("কায়েতপাড়া"), bt.normalize("ঘড়িয়ালডাঙ্গা")]
+    rng = random.Random(1)
+    villages = {bc.fake_village(places, "11", rng) for _ in range(400)}
+    for v in villages:
+        for root in places.unions["11"]:
+            assert not any(v.endswith(root + e) or v.endswith(root + bt.normalize(e))
+                           for e in bc.VILLAGE_ENDINGS), v
+    assert any(v.endswith(places.unions["11"][1]) for v in villages)  # the union name itself is still used
