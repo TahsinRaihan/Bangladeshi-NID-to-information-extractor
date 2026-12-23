@@ -7,7 +7,10 @@
 paddlepaddle==3.3.1       # GPU PC: paddlepaddle-gpu==3.3.1
 paddleocr==3.8.0          # pulls paddlex==3.8.0
 paddlex==3.8.0
-paddle2onnx==2.1.0        # KNOWN ISSUE on Windows: fails to load with paddle 3.3.1 (DLL error). Fix in Bangla plan Step 8 / ONNX export
+paddle2onnx==2.1.0        # Windows: cannot load with paddle 3.3.1 ("procedure could not be found"): it calls
+                          # 115 internal PIR functions that the 3.3.1 Windows build no longer exports (110 missing).
+                          # Only needed to export OUR Bangla model; English rec + text det come as official ONNX.
+                          # Export on Linux, or in a separate export env with an older paddlepaddle (test first).
 onnx==1.17.0
 numpy==2.3.5
 
