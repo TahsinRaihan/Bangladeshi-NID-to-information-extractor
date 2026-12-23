@@ -11,6 +11,13 @@ paddle2onnx==2.1.0        # KNOWN ISSUE on Windows: fails to load with paddle 3.
 onnx==1.17.0
 numpy==2.3.5
 
+# Needed by the PaddleOCR v3.8.0 TRAINING code (third_party/PaddleOCR imports them at load).
+# We pin these instead of running its unpinned requirements.txt (that one adds opencv-python).
+scikit-image==0.26.0
+lmdb==3.0.0
+shapely==2.2.0
+pyclipper==1.4.0
+
 # Synthetic data generation
 pillow==13.0.0            # features.check("raqm") must be True before generating Bangla (see Laptop prep Step 1)
 albumentations==2.0.8     # the ORIGINAL MIT package, NOT albumentationsx (AGPL)
