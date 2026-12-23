@@ -14,4 +14,4 @@ Format: UTF-8 without BOM, LF line endings, one header row:
 division_bn,district_bn,upazila_bn,post_office_bn,post_code,division_en,district_en,upazila_en,post_office_en
 ```
 
-Built from `data/corpora/places_bn.txt` by `data_gen/corpora/build_corpora.py` (Execution Plan Steps 9 and 23).
+Written by `data_gen/corpora/build_corpora.py` (from nuhil/bangladesh-geocode, see `data/corpora/SOURCES.md`) together with `data/corpora/places_bbs.csv`; the two copies are identical. `post_office_bn` is empty (only published in English). Execution Plan Steps 9 and 23.

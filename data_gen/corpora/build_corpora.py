@@ -6,6 +6,7 @@ Outputs (data/corpora/, gitignored):
   prefixes_bn.txt      name prefixes (মোঃ, মোছাঃ, মৃত, শ্রী ...)
   places_bn.txt        Bangla names of divisions, districts, upazilas, unions, city corporations
   places_bbs.csv       places + post codes, format of nid/resources/README.md
+                       (also written to nid/resources/places_bbs.csv, which is committed)
   streets_bn.txt       village / road names (built from parts)
   addresses_bn.txt     full fake addresses in the card pattern
   general_bn.txt       general Bangla text lines from Bangla Wikipedia (max 70 characters)
@@ -28,6 +29,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+RESOURCES_PLACES = REPO_ROOT / "nid" / "resources" / "places_bbs.csv"  # read by nid/postprocess.py
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -577,7 +579,9 @@ def main() -> None:
     places = Places.load(raw / "geocode")
     _write_lines(out / "places_bn.txt", places.all_names_bn())
     header = "division_bn,district_bn,upazila_bn,post_office_bn,post_code,division_en,district_en,upazila_en,post_office_en"
-    _write_lines(out / "places_bbs.csv", [header] + [",".join(r) for r in places.bbs_rows()])
+    bbs = [header] + [",".join(r) for r in places.bbs_rows()]
+    _write_lines(out / "places_bbs.csv", bbs)
+    _write_lines(RESOURCES_PLACES, bbs)  # the copy the pipeline ships (nid/resources/README.md)
 
     streets: dict[str, None] = {}
     upazila_ids = list(places.upazilas)
