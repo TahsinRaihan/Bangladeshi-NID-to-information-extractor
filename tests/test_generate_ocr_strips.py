@@ -69,9 +69,10 @@ def test_fit_label_cuts_at_space_without_comma():
 
 
 def test_fit_label_counts_visual_form():
-    # ো is one character but two in visual order: a 70-char line of ো must be cut
-    text = " ".join(["কোকো"] * 14)
-    assert len(text) == 69
+    # ো is one character but two in visual order: a line that fits in Unicode order
+    # can be too long in visual order and must be cut
+    text = " ".join(["কোকো"] * 13)
+    assert len(text) == 64 <= g.MAX_LABEL_LEN
     out = g.fit_label(text)
     assert len(to_visual_order(out)) <= g.MAX_LABEL_LEN < len(to_visual_order(text))
 

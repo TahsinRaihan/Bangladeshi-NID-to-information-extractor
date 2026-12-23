@@ -10,7 +10,8 @@ Labels: raw -> normalize() -> to_visual_order() (visual file only) -> write.
 Two label files are written for the same images, so the Stage 1 pilot can compare both:
   synth_<split>.txt          Unicode order
   synth_<split>_visual.txt   visual order
-Max label length 70 characters in BOTH forms (long lines are cut at a comma or space).
+Max label length 68 characters in BOTH forms (long lines are cut at a comma or space);
+see MAX_LABEL_LEN in nid/bangla_text.py for why it is 68 and not 70.
 Label line: "synth/images/<split>_<id>.jpg<TAB>label", path relative to data/ocr
 (data_dir in configs/bn_rec.yml). UTF-8 no BOM, LF.
 
@@ -47,11 +48,9 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from data_gen import degrade  # noqa: E402
 from data_gen.corpora.build_corpora import fake_dob, fake_issue_date, to_bn_digits  # noqa: E402
 from nid.bangla_text import (  # noqa: E402
-    HASANT, ZWJ, bn_to_ascii_digits, conjuncts, has_only_label_chars, normalize, sign_starts_word,
-    to_visual_order,
+    HASANT, MAX_LABEL_LEN, ZWJ, bn_to_ascii_digits, conjuncts, has_only_label_chars, normalize,
+    sign_starts_word, to_visual_order,
 )
-
-MAX_LABEL_LEN = 70
 CORPORA_DIR = REPO_ROOT / "data" / "corpora"
 
 TEXT_MIX = {"name": 0.30, "address": 0.30, "short": 0.10, "coverage": 0.15, "hard": 0.15}

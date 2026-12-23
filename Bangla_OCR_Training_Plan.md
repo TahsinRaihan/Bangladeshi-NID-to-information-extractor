@@ -147,7 +147,7 @@ For each line, the generator does five things.
 | Coverage text | 15% | Phrases from general text, **chosen to contain rare conjuncts** |
 | Hard cases | 15% | Words full of ি ে ৈ ো ৌ, reph (র্), ya-phala (্য), ra-phala (্র), ক্ষ জ্ঞ ন্ত স্ট ক্ষ্ম, and look-alike pairs ব/র, ড/ড়, য/য়, ং/ঃ |
 
-**Length cap:** after normalize (and visual order, if used), **no label may be longer than 70 Unicode characters**. Cut long address lines at a comma or space. See the CTC rule in Step 10.
+**Length cap:** after normalize (and visual order, if used), **no label may be longer than 68 Unicode characters** (`max_text_length` 70 minus the 2 start/end tokens of the NRTR head). Cut long address lines at a comma or space. See the CTC rule in Step 10.
 
 **2. Draw the text:**
 - Font: 70% one of the main fonts, 30% one of the others.
@@ -261,7 +261,7 @@ with open("data_gen/ben_dict.txt", "w", encoding="utf-8", newline="\n") as f:
 | Check | Why |
 |---|---|
 | Every label character is in `ben_dict.txt` | Unknown characters are dropped or the sample is skipped silently |
-| Label length ≤ 70 (`max_text_length`) | Longer labels are **silently dropped** by Paddle |
+| Label length ≤ 68 (`max_text_length` 70 − 2) | Longer labels are **silently dropped** by Paddle (the NRTR head drops labels ≥ `max_text_length` − 1) |
 | No empty labels | |
 | Image exists, opens, height ≥ 10 px | |
 | No BOM in any file, no `\r` anywhere | Windows encoding bugs |
@@ -276,11 +276,12 @@ with open("data_gen/ben_dict.txt", "w", encoding="utf-8", newline="\n") as f:
 - If not, generate more coverage/hard lines and run again.
 - Labels may only contain `LABEL_CHARS` (what can be on a card). `build_dict.py` refuses anything else.
 
-**The CTC rule (why the cap is 70):**
+**The CTC rule (why `max_text_length` is 70 and labels are at most 68):**
 - The model makes about **image width ÷ 8** predictions per line. At width 640 that is **80**.
 - A label longer than that **cannot** be produced. Accuracy for those lines is always 0.
 - Bangla uses several codepoints per visible letter (ক্ষ = 3).
-- So: width **640** and max length **70** (leaving room for repeated letters).
+- So: width **640** and `max_text_length` **70** (leaving room for repeated letters).
+- The NRTR head (the 2nd head in PP-OCRv5) adds a start and an end token and silently drops labels of `max_text_length` − 1 characters or more, so labels are capped at **68**.
 
 **Done when:** both checkers pass on all label files.
 
@@ -469,7 +470,7 @@ Go through this list in order. Most cases are one of the first five.
 |---|---|---|---|
 | 1 | Dictionary has a BOM, blank lines, or a wrong path → labels encode to nothing → samples skipped | Open `ben_dict.txt` in a hex viewer. The first bytes must not be `EF BB BF`. Check the path in the log | Rebuild with `build_dict.py` |
 | 2 | Label characters missing from the dictionary | `check_labels.py` | Rebuild dictionary from **final** labels (after visual order) |
-| 3 | Labels longer than `max_text_length` → silently dropped (sometimes the whole val set) | `check_labels.py` | Cap in generator; max 70 |
+| 3 | Labels longer than `max_text_length` → silently dropped (sometimes the whole val set) | `check_labels.py` | Cap in generator; max 68 (`max_text_length` − 2) |
 | 4 | `max_text_length` larger than width ÷ 8 | Config | Width 640, max length ≤ 70 |
 | 5 | Labels written with `\r\n` or a non-UTF-8 encoding (Windows) | `check_labels.py` | `encoding="utf-8", newline="\n"` |
 | 6 | Truth and prediction normalized differently (e.g. composed vs decomposed য়) | Compare codepoints of one "wrong" line that looks right | Same `normalize()` everywhere |

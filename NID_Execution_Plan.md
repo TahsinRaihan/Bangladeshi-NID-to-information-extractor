@@ -408,7 +408,7 @@ In short:
 - 70% of lines in the 2–3 fonts closest to real card print, 30% in other fonts.
 - Damage that matches phone photos: low resolution, blur, glare/lamination haze, JPEG, uneven light. About 20% stay clean.
 - Add **50,000 crops cut by the YOLO field model** from synthetic cards (needs Step 15 done first).
-- Labels in PaddleOCR format (`path<TAB>text`, UTF-8 no BOM, LF). Max **70** characters per label.
+- Labels in PaddleOCR format (`path<TAB>text`, UTF-8 no BOM, LF). Max **68** characters per label (`max_text_length` 70 − 2, see the Bangla plan Step 10).
 - `check_labels.py` and `check_coverage.py` must pass before any training.
 
 **Done when:** both checkers pass, and 100 random lines look right to a Bangla reader.

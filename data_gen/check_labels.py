@@ -2,7 +2,8 @@
 
 Training must not start unless this passes. Checks:
   - every label character is in the dictionary (space allowed)
-  - label length <= max_text_length (70)
+  - label length <= 68 (MAX_LABEL_LEN: max_text_length 70 minus PaddleOCR's NRTR start/end tokens;
+    longer labels are dropped silently by PaddleOCR)
   - no empty labels; exactly one TAB per line; no path twice in one file
   - every label is in the standard form: normalize() leaves it unchanged, and (Unicode-order
     files) no word starts with a vowel sign, which would mean a visual-order label
@@ -34,9 +35,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from nid.bangla_text import from_visual_order, normalize, sign_starts_word, to_visual_order  # noqa: E402
+from nid.bangla_text import (  # noqa: E402
+    MAX_LABEL_LEN, from_visual_order, normalize, sign_starts_word, to_visual_order,
+)
 
-MAX_LEN = 70
+MAX_LEN = MAX_LABEL_LEN
 MIN_HEIGHT = 10
 BOM = b"\xef\xbb\xbf"
 

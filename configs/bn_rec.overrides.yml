@@ -9,6 +9,8 @@
 #
 # Rules (see "Accuracy is 0.00" checklist in the plan):
 #   - max_text_length must stay <= image width / 8 minus a margin (640 / 8 = 80 -> 70)
+#   - labels must be <= max_text_length - 2 = 68: the NRTR head adds start/end tokens and
+#     PaddleOCR silently drops longer labels (MAX_LABEL_LEN in nid/bangla_text.py)
 #   - checkpoints stays EMPTY; we fine-tune with pretrained_model
 #   - the same ben_dict.txt and use_space_char are used for train, eval, export, inference
 

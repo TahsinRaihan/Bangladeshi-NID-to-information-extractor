@@ -16,6 +16,12 @@ from __future__ import annotations
 import re
 import unicodedata
 
+# Longest training label, in characters (both Unicode and visual order).
+# The recognizer's max_text_length is 70 (configs/bn_rec.overrides.yml), but PaddleOCR's NRTR
+# head adds start + end tokens and DROPS any label with length >= max_text_length - 1, silently
+# (ppocr/data/imaug/label_ops.py, NRTRLabelEncode). So labels must be at most 70 - 2 = 68.
+MAX_LABEL_LEN = 68
+
 BANGLA_DIGITS = "০১২৩৪৫৬৭৮৯"
 ASCII_DIGITS = "0123456789"
 
