@@ -61,3 +61,26 @@ def test_install_official_writes_model_and_dictionary(tmp_path, monkeypatch):
 def test_install_official_needs_the_download(tmp_path):
     with pytest.raises(FileNotFoundError, match="download_pretrained"):
         ex.install_official("text_det", pretrained=tmp_path)
+
+
+def _cfg(path: Path, dict_rel: str) -> Path:
+    path.write_text(yaml.safe_dump({"Global": {"character_dict_path": dict_rel}}), encoding="utf-8")
+    return path
+
+
+def test_dict_check_passes_and_returns_the_config_dictionary(tmp_path):
+    ckpt = tmp_path / "bn_rec_visual"
+    ckpt.mkdir()
+    _cfg(ckpt / "config.yml", "./data_gen/ben_dict_visual.txt")
+    cfg = _cfg(tmp_path / "bn_rec_visual.yml", "data_gen/ben_dict_visual.txt")
+    got = ex.check_dict_matches_checkpoint(str(cfg), str(ckpt / "best_accuracy"))
+    assert got == (ROOT / "data_gen" / "ben_dict_visual.txt").resolve()
+
+
+def test_dict_check_stops_on_a_unicode_config_for_a_visual_checkpoint(tmp_path):
+    ckpt = tmp_path / "bn_rec_visual"
+    ckpt.mkdir()
+    _cfg(ckpt / "config.yml", "./data_gen/ben_dict_visual.txt")
+    cfg = _cfg(tmp_path / "bn_rec.yml", "./data_gen/ben_dict.txt")
+    with pytest.raises(SystemExit, match="dictionary mismatch"):
+        ex.check_dict_matches_checkpoint(str(cfg), str(ckpt / "best_accuracy"))

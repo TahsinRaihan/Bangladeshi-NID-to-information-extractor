@@ -15,7 +15,10 @@ Parity check on 500 real val images: boxes within 1 px, text identical >= 99.9%.
 Usage:
   python training/export_onnx.py card   --weights runs/card_pose/card_pose_v1/weights/best.pt --samples <val images>
   python training/export_onnx.py fields --weights runs/fields/fields_v1/weights/best.pt --samples <val images>
-  python training/export_onnx.py bn_rec --weights output/bn_rec/best_accuracy --samples <val line crops>
+  python training/export_onnx.py bn_rec --config configs/bn_rec.yml --weights output/bn_rec_ft/best_accuracy --samples <val line crops>
+      (LABELS=visual: --config configs/bn_rec_visual.yml --weights output/bn_rec_ft_visual/best_accuracy)
+      --config is required: the dictionary copied next to the ONNX model must be the one the
+      checkpoint was trained with. The script also checks the config.yml PaddleOCR saved beside it.
   python training/export_onnx.py en_rec        # copy the official ONNX + write models/en_dict.txt
   python training/export_onnx.py text_det      # copy the official ONNX
 """
@@ -73,6 +76,30 @@ def _inference_files(model_dir: Path) -> tuple[Path, Path]:
         if (model_dir / name).is_file() and params.is_file():
             return model_dir / name, params
     raise FileNotFoundError(f"no Paddle inference model in {model_dir}")
+
+
+def check_dict_matches_checkpoint(config: str, weights: str) -> Path:
+    """Return the config's dictionary; stop if the checkpoint was trained with a different one.
+
+    PaddleOCR writes config.yml into save_model_dir next to best_accuracy.pdparams. If it is there,
+    its character_dict_path must match --config's (Unicode vs visual dictionaries differ by 3
+    characters, and the wrong one would silently mis-decode every line)."""
+    import yaml
+
+    def dict_of(cfg: Path) -> Path:
+        rel = yaml.safe_load(cfg.read_text(encoding="utf-8"))["Global"]["character_dict_path"]
+        return (REPO_ROOT / rel).resolve()
+
+    wanted = dict_of(Path(config))
+    saved_cfg = Path(weights).parent / "config.yml"
+    if saved_cfg.exists():
+        trained = dict_of(saved_cfg)
+        if trained != wanted:
+            sys.exit(f"dictionary mismatch: {config} uses {wanted.name} but the checkpoint was trained "
+                     f"with {trained.name} ({saved_cfg}). Pass the matching --config.")
+    else:
+        print(f"warning: no {saved_cfg}; cannot confirm the checkpoint's dictionary")
+    return wanted
 
 
 def export_paddle(config: str, weights: str, out_dir: str, onnx_path: str) -> Path:
@@ -207,7 +234,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("model", choices=["card", "fields", "bn_rec", "en_rec", "text_det"])
     parser.add_argument("--weights", help="card/fields: best.pt; bn_rec: checkpoint prefix (no .pdparams)")
-    parser.add_argument("--config", default="configs/bn_rec.yml", help="bn_rec only")
+    parser.add_argument("--config", help="bn_rec only, required: configs/bn_rec.yml or configs/bn_rec_visual.yml")
     parser.add_argument("--samples", help="folder of REAL val images (card/fields) or line crops (bn_rec)")
     parser.add_argument("--limit", type=int, default=500)
     parser.add_argument("--min-share", type=float, default=0.999, help="parity pass mark")
@@ -219,16 +246,17 @@ def main() -> None:
         return
     if not args.weights:
         parser.error(f"{args.model} needs --weights")
+    if args.model == "bn_rec" and not args.config:
+        parser.error("bn_rec needs --config (configs/bn_rec.yml or configs/bn_rec_visual.yml)")
 
     if args.model in YOLO_TARGETS:
         imgsz, out = YOLO_TARGETS[args.model]
         onnx_path = export_yolo(args.weights, imgsz, str(out))
         original = args.weights
     else:
+        dict_path = check_dict_matches_checkpoint(args.config, args.weights)
         inference_dir = MODELS / "bn_rec_v1" / "inference"
         onnx_path = export_paddle(args.config, args.weights, str(inference_dir), str(BN_ONNX))
-        import yaml
-        dict_path = REPO_ROOT / yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["Global"]["character_dict_path"]
         BN_DICT.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(dict_path, BN_DICT)  # the ONNX model is useless without ITS dictionary
         original = str(inference_dir)
